@@ -249,11 +249,26 @@ try {
 }
 } elseif ($activeTab === "costumes") {
     try {
-        $costumesStmt = $conn->query(
+        $costumeSql =
             "SELECT costume_id, costume_name, category, description, size, price_per_day, stock
-             FROM costumes
-             ORDER BY costume_name, size, costume_id"
-        );
+             FROM costumes";
+        $costumeParams = [];
+        if ($search !== "") {
+            $costumeSql .=
+                " WHERE costume_name LIKE :costume_name
+                    OR category LIKE :category
+                    OR description LIKE :description
+                    OR size LIKE :size";
+            $costumeParams = [
+                ":costume_name" => $searchPattern,
+                ":category" => $searchPattern,
+                ":description" => $searchPattern,
+                ":size" => $searchPattern,
+            ];
+        }
+        $costumeSql .= " ORDER BY costume_name, size, costume_id";
+        $costumesStmt = $conn->prepare($costumeSql);
+        $costumesStmt->execute($costumeParams);
         $costumes = $costumesStmt->fetchAll(PDO::FETCH_ASSOC);
 
         if ($editCostumeInput !== "" && !$editError) {
@@ -274,11 +289,20 @@ try {
     }
 } elseif ($activeTab === "users") {
     try {
-        $usersStmt = $conn->query(
+        $userSql =
             "SELECT user_id, username, email, created_at
-             FROM users
-             ORDER BY created_at DESC, user_id DESC"
-        );
+             FROM users";
+        $userParams = [];
+        if ($search !== "") {
+            $userSql .= " WHERE username LIKE :username OR email LIKE :email";
+            $userParams = [
+                ":username" => $searchPattern,
+                ":email" => $searchPattern,
+            ];
+        }
+        $userSql .= " ORDER BY created_at DESC, user_id DESC";
+        $usersStmt = $conn->prepare($userSql);
+        $usersStmt->execute($userParams);
         $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
 
         if ($editUserInput !== "" && !$editError) {
@@ -649,7 +673,7 @@ try {
                     <div class="report-title">
                         <h2><?= $editCostume ? "Edit Kostum" : "Tambah Kostum" ?></h2>
                         <?php if ($editCostume): ?>
-                            <a class="admin-cancel-link" href="admin.php?tab=costumes">Batal</a>
+                            <a class="admin-cancel-link" href="admin.php?tab=costumes&amp;q=<?= rawurlencode($search) ?>">Batal</a>
                         <?php endif; ?>
                     </div>
 
@@ -773,8 +797,25 @@ try {
                 <section class="report-table-section" aria-labelledby="costumes-heading">
                     <div class="report-title">
                         <h2 id="costumes-heading">Daftar Kostum</h2>
-                        <span><?= count($costumes) ?> varian</span>
+                        <span><?= count($costumes) ?> varian<?= $search !== "" ? " ditemukan" : "" ?></span>
                     </div>
+                    <form class="report-search" action="admin.php" method="GET">
+                        <input type="hidden" name="tab" value="costumes">
+                        <label for="costume-search-input">Cari nama, kategori, deskripsi, atau ukuran kostum</label>
+                        <div>
+                            <input
+                                id="costume-search-input"
+                                type="search"
+                                name="q"
+                                value="<?= $escape($search) ?>"
+                                placeholder="Masukkan kata pencarian"
+                            >
+                            <button class="admin-action-button" type="submit">Cari</button>
+                            <?php if ($search !== ""): ?>
+                                <a class="admin-cancel-link" href="admin.php?tab=costumes">Reset</a>
+                            <?php endif; ?>
+                        </div>
+                    </form>
                     <?php if ($costumes): ?>
                         <div class="report-table-wrap">
                             <table class="report-table">
@@ -804,7 +845,7 @@ try {
                                                 <div class="report-actions">
                                                     <a
                                                         class="admin-edit-link"
-                                                        href="admin.php?tab=costumes&amp;edit_costume=<?= (int) $costume["costume_id"] ?>#costume-form"
+                                                        href="admin.php?tab=costumes&amp;edit_costume=<?= (int) $costume["costume_id"] ?>&amp;q=<?= rawurlencode($search) ?>#costume-form"
                                                     >Edit</a>
                                                     <form
                                                         action="process/admin_costume_process.php"
@@ -824,7 +865,9 @@ try {
                             </table>
                         </div>
                     <?php else: ?>
-                        <p class="report-empty">Belum ada data kostum.</p>
+                        <p class="report-empty">
+                            <?= $search !== "" ? "Tidak ada kostum yang cocok dengan pencarian." : "Belum ada data kostum." ?>
+                        </p>
                     <?php endif; ?>
                 </section>
             <?php endif; ?>
@@ -836,7 +879,7 @@ try {
                     <section class="report-table-section costume-form-section" id="user-form">
                         <div class="report-title">
                             <h2>Edit Akun #<?= (int) $editUser["user_id"] ?></h2>
-                            <a class="admin-cancel-link" href="admin.php?tab=users">Batal</a>
+                            <a class="admin-cancel-link" href="admin.php?tab=users&amp;q=<?= rawurlencode($search) ?>">Batal</a>
                         </div>
 
                         <form class="rental-edit-form" action="process/admin_user_process.php" method="POST">
@@ -897,8 +940,25 @@ try {
                 <section class="report-table-section" aria-labelledby="users-heading">
                     <div class="report-title">
                         <h2 id="users-heading">Akun Terdaftar</h2>
-                        <span><?= count($users) ?> akun</span>
+                        <span><?= count($users) ?> akun<?= $search !== "" ? " ditemukan" : "" ?></span>
                     </div>
+                    <form class="report-search" action="admin.php" method="GET">
+                        <input type="hidden" name="tab" value="users">
+                        <label for="user-search-input">Cari username atau email</label>
+                        <div>
+                            <input
+                                id="user-search-input"
+                                type="search"
+                                name="q"
+                                value="<?= $escape($search) ?>"
+                                placeholder="Masukkan kata pencarian"
+                            >
+                            <button class="admin-action-button" type="submit">Cari</button>
+                            <?php if ($search !== ""): ?>
+                                <a class="admin-cancel-link" href="admin.php?tab=users">Reset</a>
+                            <?php endif; ?>
+                        </div>
+                    </form>
                     <?php if ($users): ?>
                         <div class="report-table-wrap">
                             <table class="report-table">
@@ -922,7 +982,7 @@ try {
                                                 <div class="report-actions">
                                                     <a
                                                         class="admin-edit-link"
-                                                        href="admin.php?tab=users&amp;edit_user=<?= (int) $user["user_id"] ?>#user-form"
+                                                        href="admin.php?tab=users&amp;edit_user=<?= (int) $user["user_id"] ?>&amp;q=<?= rawurlencode($search) ?>#user-form"
                                                     >Edit</a>
                                                     <form
                                                         action="process/admin_user_process.php"
@@ -942,7 +1002,9 @@ try {
                             </table>
                         </div>
                     <?php else: ?>
-                        <p class="report-empty">Belum ada akun terdaftar.</p>
+                        <p class="report-empty">
+                            <?= $search !== "" ? "Tidak ada akun yang cocok dengan pencarian." : "Belum ada akun terdaftar." ?>
+                        </p>
                     <?php endif; ?>
                 </section>
             <?php endif; ?>

@@ -123,9 +123,9 @@ foreach ($costumeFolders as $folder) {
         <h2>Penny Cosrent</h2>
         <p class="footer-contact" style="padding-top: 10px">
             Contact :
-            <a href="mailto:herlambang@abenmy.id">herlambang@abenmy.id</a>
+            <a href="mailto:herlambang@abenmy.id">herlambang@aben.my.id</a>
         </p>
-        <p class="footer-credit" style="padding-top: 10px">&copy; <?= date("Y") ?> Penny Cosrent &mdash; Made with love</p>
+        <p class="footer-credit" style="padding-top: 10px">&copy; <?= date("Y") ?> Penny Cosrent</p>
         <a
             class="footer-feedback-button"
             href="feedback.php"
