@@ -1,5 +1,7 @@
 -- Data dummy 10 akun dan 10 transaksi rental untuk costume_rental.
 -- Password seluruh akun: 12345678
+-- Email dummy menggunakan alamat acak dengan domain @email.com.
+-- Seluruh alamat profil berada di Kota Palembang.
 -- Impor setelah schema aplikasi dan data kostum tersedia.
 
 SET NAMES utf8mb4;
@@ -19,16 +21,16 @@ CREATE TEMPORARY TABLE tmp_dummy_accounts_rentals (
 INSERT INTO tmp_dummy_accounts_rentals
     (seq, username, email, full_name, phone, address, costume_name, start_date)
 VALUES
-    (1, 'Alya Pratama', 'dummy01@pennycosrent.test', 'Alya Pratama', '081200000001', 'Jl. Melati No. 1, Bandung', 'Hitori Gotoh', '2026-10-05'),
-    (2, 'Bagas Saputra', 'dummy02@pennycosrent.test', 'Bagas Saputra', '081200000002', 'Jl. Kenanga No. 2, Jakarta', 'Jubah Survey Corps', '2026-10-12'),
-    (3, 'Citra Maharani', 'dummy03@pennycosrent.test', 'Citra Maharani', '081200000003', 'Jl. Mawar No. 3, Bogor', 'Kanao', '2026-10-19'),
-    (4, 'Dimas Nugraha', 'dummy04@pennycosrent.test', 'Dimas Nugraha', '081200000004', 'Jl. Anggrek No. 4, Depok', 'Lance Crown', '2026-10-26'),
-    (5, 'Eka Putri', 'dummy05@pennycosrent.test', 'Eka Putri', '081200000005', 'Jl. Dahlia No. 5, Bekasi', 'Lemon Irvine', '2026-11-02'),
-    (6, 'Farhan Akbar', 'dummy06@pennycosrent.test', 'Farhan Akbar', '081200000006', 'Jl. Flamboyan No. 6, Tangerang', 'Lunox - Divine Goddess', '2026-11-09'),
-    (7, 'Gita Larasati', 'dummy07@pennycosrent.test', 'Gita Larasati', '081200000007', 'Jl. Cempaka No. 7, Yogyakarta', 'Mashle', '2026-11-16'),
-    (8, 'Hanif Ramadhan', 'dummy08@pennycosrent.test', 'Hanif Ramadhan', '081200000008', 'Jl. Teratai No. 8, Surabaya', 'Mikasa Ackerman', '2026-11-23'),
-    (9, 'Intan Permata', 'dummy09@pennycosrent.test', 'Intan Permata', '081200000009', 'Jl. Kamboja No. 9, Semarang', 'Mikasa Last Scene', '2026-11-30'),
-    (10, 'Joko Santoso', 'dummy10@pennycosrent.test', 'Joko Santoso', '081200000010', 'Jl. Pahlawan No. 10, Malang', 'Muichiro Tokito', '2026-12-07');
+    (1, 'Alya Pratama', 'alya.p.7842@email.com', 'Alya Pratama', '081200000001', 'Jl. Melati No. 1, Palembang', 'Hitori Gotoh', '2026-10-05'),
+    (2, 'Bagas Saputra', 'bagas.s.2196@email.com', 'Bagas Saputra', '081200000002', 'Jl. Kenanga No. 2, Palembang', 'Jubah Survey Corps', '2026-10-12'),
+    (3, 'Citra Maharani', 'citra.m.6305@email.com', 'Citra Maharani', '081200000003', 'Jl. Mawar No. 3, Palembang', 'Kanao', '2026-10-19'),
+    (4, 'Dimas Nugraha', 'dimas.n.9471@email.com', 'Dimas Nugraha', '081200000004', 'Jl. Anggrek No. 4, Palembang', 'Lance Crown', '2026-10-26'),
+    (5, 'Eka Putri', 'eka.p.3864@email.com', 'Eka Putri', '081200000005', 'Jl. Dahlia No. 5, Palembang', 'Lemon Irvine', '2026-11-02'),
+    (6, 'Farhan Akbar', 'farhan.a.5713@email.com', 'Farhan Akbar', '081200000006', 'Jl. Flamboyan No. 6, Palembang', 'Lunox - Divine Goddess', '2026-11-09'),
+    (7, 'Gita Larasati', 'gita.l.8027@email.com', 'Gita Larasati', '081200000007', 'Jl. Cempaka No. 7, Palembang', 'Mashle', '2026-11-16'),
+    (8, 'Hanif Ramadhan', 'hanif.r.1438@email.com', 'Hanif Ramadhan', '081200000008', 'Jl. Teratai No. 8, Palembang', 'Mikasa Ackerman', '2026-11-23'),
+    (9, 'Intan Permata', 'intan.p.6950@email.com', 'Intan Permata', '081200000009', 'Jl. Kamboja No. 9, Palembang', 'Mikasa Last Scene', '2026-11-30'),
+    (10, 'Joko Santoso', 'joko.s.4286@email.com', 'Joko Santoso', '081200000010', 'Jl. Pahlawan No. 10, Palembang', 'Muichiro Tokito', '2026-12-07');
 
 START TRANSACTION;
 
