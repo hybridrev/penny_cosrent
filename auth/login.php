@@ -6,6 +6,13 @@ $returnCostume = $_GET["return_costume"] ?? "";
 if (!is_string($returnCostume)) {
     $returnCostume = "";
 }
+$returnRental = ($_GET["return_rental"] ?? "") === "1";
+$errorMessages = [
+    "invalid" => "Data login tidak valid.",
+    "credentials" => "Email atau password salah!",
+];
+$error = $_GET["error"] ?? "";
+$errorMessage = is_string($error) ? ($errorMessages[$error] ?? "") : "";
 ?>
 
 <!DOCTYPE html>
@@ -18,6 +25,7 @@ if (!is_string($returnCostume)) {
 </head>
 
 <body class="auth-page" onload="document.querySelector('input[name=email]').focus()">
+    <a class="auth-home-button" href="../index.php">Back</a>
     <div class="auth-shell">
         <!-- <header class="auth-header">
             <a class="auth-brand" href="../index.php" aria-label="Penny Cosrent - Beranda">
@@ -37,6 +45,9 @@ if (!is_string($returnCostume)) {
             <?php if (isset($_GET["reset"])): ?>
                 <p class="auth-notice">Password berhasil diperbarui. Silakan login.</p>
             <?php endif; ?>
+            <?php if ($errorMessage !== ""): ?>
+                <p class="auth-error"><?= htmlspecialchars($errorMessage, ENT_QUOTES, "UTF-8") ?></p>
+            <?php endif; ?>
 
             <form action="../process/login_process.php" method="POST">
                 <?php if ($returnCostume !== ""): ?>
@@ -45,6 +56,9 @@ if (!is_string($returnCostume)) {
                         name="return_costume"
                         value="<?= htmlspecialchars($returnCostume, ENT_QUOTES, "UTF-8") ?>"
                     >
+                <?php endif; ?>
+                <?php if ($returnRental): ?>
+                    <input type="hidden" name="return_rental" value="1">
                 <?php endif; ?>
 
                 <div class="form-field">

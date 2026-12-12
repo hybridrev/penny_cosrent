@@ -38,12 +38,10 @@ if (
 }
 
 $nameInput = $_POST["name"] ?? "";
-$emailInput = $_POST["email"] ?? "";
 $messageInput = $_POST["message"] ?? "";
 
 if (
     !is_string($nameInput)
-    || !is_string($emailInput)
     || !is_string($messageInput)
 ) {
     header("Location: ../feedback.php?error=invalid");
@@ -51,7 +49,6 @@ if (
 }
 
 $name = trim($nameInput);
-$email = trim($emailInput);
 $message = trim($messageInput);
 $length = function_exists("mb_strlen")
     ? mb_strlen($message, "UTF-8")
@@ -61,10 +58,6 @@ $nameLength = function_exists("mb_strlen")
     : strlen($name);
 
 if ($name !== "" && $nameLength > 100) {
-    header("Location: ../feedback.php?error=invalid");
-    exit;
-}
-if ($email !== "" && (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 100)) {
     header("Location: ../feedback.php?error=invalid");
     exit;
 }
@@ -84,13 +77,12 @@ $userId = is_int($userId) && $userId > 0 ? $userId : null;
 
 try {
     $stmt = $conn->prepare(
-        "INSERT INTO feedbacks (user_id, name, email, message)
-         VALUES (:user_id, :name, :email, :message)"
+        "INSERT INTO feedbacks (user_id, name, message)
+         VALUES (:user_id, :name, :message)"
     );
     $stmt->execute([
         ":user_id" => $userId,
         ":name" => $name !== "" ? $name : null,
-        ":email" => $email !== "" ? $email : null,
         ":message" => $message,
     ]);
 } catch (PDOException $e) {

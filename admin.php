@@ -35,11 +35,10 @@ $summary = [
 $rentals = [];
 $itemsByRental = [];
 $editRental = null;
-$editItems = [];
 $costumes = [];
 $editCostume = null;
 $users = [];
-$editUser = null;
+$rentalHistoryByUser = [];
 $feedbackLoadError = false;
 $feedbacks = [];
 
@@ -49,8 +48,6 @@ $noticeMessages = [
     "costume_created" => "Kostum berhasil ditambahkan.",
     "costume_updated" => "Detail kostum berhasil diperbarui.",
     "costume_deleted" => "Varian kostum berhasil dihapus.",
-    "user_updated" => "Data akun berhasil diperbarui.",
-    "user_deleted" => "Akun berhasil dihapus. Riwayat rental dipertahankan dan profil customer terkait ikut dihapus.",
     "feedback_deleted" => "Kritik atau saran berhasil dihapus.",
 ];
 $errorMessages = [
@@ -88,14 +85,6 @@ if ($editCostumeInput !== "" && ($editCostumeId === false || $editCostumeId < 1)
     $editError = true;
 }
 
-$editUserInput = $activeTab === "users" ? ($_GET["edit_user"] ?? "") : "";
-$editUserId = is_string($editUserInput)
-    ? filter_var($editUserInput, FILTER_VALIDATE_INT)
-    : false;
-if ($editUserInput !== "" && ($editUserId === false || $editUserId < 1)) {
-    $editError = true;
-}
-
 if ($activeTab === "report") {
 try {
     $summaryStmt = $conn->query(
@@ -118,15 +107,13 @@ try {
             COALESCE(NULLIF(cp.address, ''), NULLIF(r.renter_address, ''), '—') AS customer_address,
             r.start_date,
             r.return_date,
+            r.duration_days,
             r.total_price,
             r.status,
-            r.created_at,
-            p.payment_method,
-            p.payment_status
+            r.created_at
          FROM rentals r
          LEFT JOIN users u ON u.user_id = r.user_id
-         LEFT JOIN customer_profiles cp ON cp.user_id = r.user_id
-         LEFT JOIN payments p ON p.rental_id = r.rental_id";
+         LEFT JOIN customer_profiles cp ON cp.user_id = r.user_id";
 
     $rentalParams = [];
     if ($search !== "") {
@@ -205,41 +192,23 @@ try {
                 r.renter_address,
                 r.start_date,
                 r.return_date,
+                r.duration_days,
                 r.total_price,
                 r.status,
                 u.username,
                 u.email AS user_email,
                 cp.full_name AS profile_name,
                 cp.phone AS profile_phone,
-                cp.address AS profile_address,
-                p.payment_method,
-                p.payment_status
+                cp.address AS profile_address
              FROM rentals r
              LEFT JOIN users u ON u.user_id = r.user_id
              LEFT JOIN customer_profiles cp ON cp.user_id = r.user_id
-             LEFT JOIN payments p ON p.rental_id = r.rental_id
              WHERE r.rental_id = :rental_id"
         );
         $editStmt->execute([":rental_id" => $editId]);
         $editRental = $editStmt->fetch(PDO::FETCH_ASSOC);
 
-        if ($editRental) {
-            $editItemsStmt = $conn->prepare(
-                "SELECT
-                    rd.detail_id,
-                    rd.costume_id,
-                    rd.quantity,
-                    rd.price,
-                    c.costume_name,
-                    c.size
-                 FROM rental_details rd
-                 LEFT JOIN costumes c ON c.costume_id = rd.costume_id
-                 WHERE rd.rental_id = :rental_id
-                 ORDER BY rd.detail_id"
-            );
-            $editItemsStmt->execute([":rental_id" => $editId]);
-            $editItems = $editItemsStmt->fetchAll(PDO::FETCH_ASSOC);
-        } else {
+        if (!$editRental) {
             $editError = true;
         }
     }
@@ -250,18 +219,16 @@ try {
 } elseif ($activeTab === "costumes") {
     try {
         $costumeSql =
-            "SELECT costume_id, costume_name, category, description, size, price_per_day, stock
+            "SELECT costume_id, costume_name, description, size, price_per_3_days, stock
              FROM costumes";
         $costumeParams = [];
         if ($search !== "") {
             $costumeSql .=
                 " WHERE costume_name LIKE :costume_name
-                    OR category LIKE :category
                     OR description LIKE :description
                     OR size LIKE :size";
             $costumeParams = [
                 ":costume_name" => $searchPattern,
-                ":category" => $searchPattern,
                 ":description" => $searchPattern,
                 ":size" => $searchPattern,
             ];
@@ -273,7 +240,7 @@ try {
 
         if ($editCostumeInput !== "" && !$editError) {
             $editCostumeStmt = $conn->prepare(
-                "SELECT costume_id, costume_name, category, description, size, price_per_day, stock
+                "SELECT costume_id, costume_name, description, size, price_per_3_days, stock
                  FROM costumes
                  WHERE costume_id = :costume_id"
             );
@@ -290,31 +257,79 @@ try {
 } elseif ($activeTab === "users") {
     try {
         $userSql =
-            "SELECT user_id, username, email, created_at
-             FROM users";
+            "SELECT
+                u.user_id,
+                u.username,
+                u.email,
+                u.created_at,
+                cp.full_name,
+                cp.phone,
+                cp.address,
+                COALESCE(rh.costume_names, '—') AS rental_costumes,
+                COALESCE(rh.rental_count, 0) AS rental_count
+             FROM users u
+             LEFT JOIN customer_profiles cp ON cp.user_id = u.user_id
+             LEFT JOIN (
+                SELECT
+                    r.user_id,
+                    COUNT(DISTINCT r.rental_id) AS rental_count,
+                    GROUP_CONCAT(
+                        DISTINCT c.costume_name
+                        ORDER BY c.costume_name
+                        SEPARATOR ', '
+                    ) AS costume_names
+                FROM rentals r
+                LEFT JOIN rental_details rd ON rd.rental_id = r.rental_id
+                LEFT JOIN costumes c ON c.costume_id = rd.costume_id
+                WHERE r.user_id IS NOT NULL
+                GROUP BY r.user_id
+             ) rh ON rh.user_id = u.user_id";
         $userParams = [];
         if ($search !== "") {
-            $userSql .= " WHERE username LIKE :username OR email LIKE :email";
+            $userSql .=
+                " WHERE u.username LIKE :username
+                    OR u.email LIKE :email
+                    OR cp.full_name LIKE :full_name
+                    OR cp.phone LIKE :phone
+                    OR cp.address LIKE :address";
             $userParams = [
                 ":username" => $searchPattern,
                 ":email" => $searchPattern,
+                ":full_name" => $searchPattern,
+                ":phone" => $searchPattern,
+                ":address" => $searchPattern,
             ];
         }
-        $userSql .= " ORDER BY created_at DESC, user_id DESC";
+        $userSql .= " ORDER BY u.created_at DESC, u.user_id DESC";
         $usersStmt = $conn->prepare($userSql);
         $usersStmt->execute($userParams);
         $users = $usersStmt->fetchAll(PDO::FETCH_ASSOC);
 
-        if ($editUserInput !== "" && !$editError) {
-            $editUserStmt = $conn->prepare(
-                "SELECT user_id, username, email, created_at
-                 FROM users
-                 WHERE user_id = :user_id"
+        if ($users) {
+            $historyPlaceholders = [];
+            $historyParams = [];
+            foreach ($users as $index => $user) {
+                $placeholder = ":history_user_" . $index;
+                $historyPlaceholders[] = $placeholder;
+                $historyParams[$placeholder] = (int) $user["user_id"];
+            }
+
+            $historyStmt = $conn->prepare(
+                "SELECT
+                    r.user_id,
+                    r.rental_id,
+                    c.costume_name,
+                    r.start_date,
+                    r.return_date
+                 FROM rentals r
+                 INNER JOIN rental_details rd ON rd.rental_id = r.rental_id
+                 LEFT JOIN costumes c ON c.costume_id = rd.costume_id
+                 WHERE r.user_id IN (" . implode(", ", $historyPlaceholders) . ")
+                 ORDER BY r.start_date DESC, r.rental_id DESC, rd.detail_id ASC"
             );
-            $editUserStmt->execute([":user_id" => $editUserId]);
-            $editUser = $editUserStmt->fetch(PDO::FETCH_ASSOC);
-            if (!$editUser) {
-                $editError = true;
+            $historyStmt->execute($historyParams);
+            foreach ($historyStmt->fetchAll(PDO::FETCH_ASSOC) as $history) {
+                $rentalHistoryByUser[(int) $history["user_id"]][] = $history;
             }
         }
     } catch (PDOException $e) {
@@ -340,7 +355,6 @@ try {
                 f.feedback_id,
                 f.user_id,
                 COALESCE(NULLIF(f.name, ''), NULLIF(u.username, ''), 'Anonim') AS name,
-                COALESCE(NULLIF(f.email, ''), NULLIF(u.email, ''), '—') AS email,
                 f.message,
                 f.created_at
              FROM feedbacks f
@@ -388,12 +402,12 @@ try {
                     : ($activeTab === "feedback" ? "Kritik dan Saran" : "Laporan Data Rental")) ?></h1>
             <p>
                 <?= $activeTab === "costumes"
-                    ? "Tambah kostum baru atau perbarui detail dan stok katalog."
+                    ? "Tambah kostum baru atau perbarui deskripsi dan harga rental."
                     : ($activeTab === "users"
-                        ? "Lihat akun yang terdaftar dan perbarui username, email, atau password."
+                        ? "Lihat data diri akun dan riwayat rental berdasarkan transaksi."
                         : ($activeTab === "feedback"
                             ? "Masukan dari pengunjung untuk pengembangan Penny Cosrent."
-                            : "Data transaksi, customer, dan pembayaran.")) ?>
+                            : "Data transaksi rental, penyewa, kostum, dan harga paket.")) ?>
             </p>
         </section>
 
@@ -462,92 +476,19 @@ try {
                             <span><?= $escape($editRental["user_email"] ?: $editRental["renter_email"] ?: "Email tidak tersedia") ?></span>
                         </div>
 
-                        <div class="edit-form-grid">
-                            <div class="edit-form-field">
-                                <label for="start_date">Tanggal sewa</label>
-                                <input
-                                    id="start_date"
-                                    type="date"
-                                    name="start_date"
-                                    value="<?= $escape($editRental["start_date"]) ?>"
-                                    required
-                                >
-                            </div>
-                            <div class="edit-form-field">
-                                <label for="return_date">Tanggal pengembalian</label>
-                                <input
-                                    id="return_date"
-                                    type="date"
-                                    name="return_date"
-                                    value="<?= $escape($editRental["return_date"]) ?>"
-                                    required
-                                >
-                            </div>
-                            <div class="edit-form-field">
-                                <label for="rental_status">Status rental</label>
-                                <select id="rental_status" name="rental_status" required>
-                                    <?php foreach (["pending", "confirmed", "ongoing", "completed", "cancelled"] as $status): ?>
-                                        <option
-                                            value="<?= $escape($status) ?>"
-                                            <?= $editRental["status"] === $status ? "selected" : "" ?>
-                                        ><?= $escape(ucfirst($status)) ?></option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </div>
+                        <div class="edit-form-field">
+                            <label for="rental_status">Status rental</label>
+                            <select id="rental_status" name="rental_status" required>
+                                <?php foreach (["pending", "confirmed", "ongoing", "completed", "cancelled"] as $status): ?>
+                                    <option
+                                        value="<?= $escape($status) ?>"
+                                        <?= $editRental["status"] === $status ? "selected" : "" ?>
+                                    ><?= $escape(ucfirst($status)) ?></option>
+                                <?php endforeach; ?>
+                            </select>
                         </div>
 
-                        <h3>Item rental dan jumlah</h3>
-                        <?php if ($editItems): ?>
-                            <?php foreach ($editItems as $item): ?>
-                                <div class="edit-item-row">
-                                    <span>
-                                        <?= $escape($item["costume_name"] ?? "Kostum tidak tersedia") ?>
-                                        <?= $item["size"] !== null ? "(" . $escape($item["size"]) . ")" : "" ?>
-                                    </span>
-                                    <label for="quantity_<?= (int) $item["detail_id"] ?>">Jumlah</label>
-                                    <input
-                                        id="quantity_<?= (int) $item["detail_id"] ?>"
-                                        type="number"
-                                        name="quantities[<?= (int) $item["detail_id"] ?>]"
-                                        min="1"
-                                        max="100"
-                                        value="<?= (int) $item["quantity"] ?>"
-                                        required
-                                    >
-                                </div>
-                            <?php endforeach; ?>
-                        <?php else: ?>
-                            <p class="admin-error">Detail item rental tidak tersedia, transaksi ini tidak dapat diedit.</p>
-                        <?php endif; ?>
-
-                        <h3>Pembayaran</h3>
-                        <div class="edit-form-grid">
-                            <div class="edit-form-field">
-                                <label for="payment_method">Metode pembayaran</label>
-                                <input
-                                    id="payment_method"
-                                    type="text"
-                                    name="payment_method"
-                                    maxlength="50"
-                                    value="<?= $escape($editRental["payment_method"] ?? "") ?>"
-                                    placeholder="Contoh: Transfer bank"
-                                    required
-                                >
-                            </div>
-                            <div class="edit-form-field">
-                                <label for="payment_status">Status pembayaran</label>
-                                <select id="payment_status" name="payment_status" required>
-                                    <?php foreach (["unpaid", "paid", "failed"] as $paymentStatus): ?>
-                                        <option
-                                            value="<?= $escape($paymentStatus) ?>"
-                                            <?= ($editRental["payment_status"] ?? "unpaid") === $paymentStatus ? "selected" : "" ?>
-                                        ><?= $escape(ucfirst($paymentStatus)) ?></option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </div>
-                        </div>
-
-                        <button class="admin-action-button" type="submit" <?= !$editItems ? "disabled" : "" ?>>
+                        <button class="admin-action-button" type="submit">
                             Simpan Perubahan
                         </button>
                     </form>
@@ -582,45 +523,36 @@ try {
                         <table class="report-table">
                             <thead>
                                 <tr>
-                                    <th>ID / Status</th>
-                                    <th>Customer</th>
-                                    <th>Item rental</th>
-                                    <th>Tanggal</th>
-                                    <th>Total</th>
-                                    <th>Pembayaran</th>
+                                    <th>No.</th>
+                                    <th>Nama Penyewa</th>
+                                    <th>Email</th>
+                                    <th>Telepon</th>
+                                    <th class="rental-address-column">Alamat</th>
+                                    <th>Nama Kostum</th>
+                                    <th>Tanggal Mulai</th>
+                                    <th>Tanggal Kembali</th>
+                                    <th>Durasi</th>
+                                    <th>Total Harga</th>
+                                    <th class="rental-status-column">Status</th>
                                     <th>Aksi</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <?php foreach ($rentals as $rental): ?>
+                                <?php foreach ($rentals as $rentalIndex => $rental): ?>
                                     <?php $rentalId = (int) $rental["rental_id"]; ?>
                                     <tr>
-                                        <td>
-                                            <strong>#<?= $rentalId ?></strong>
-                                            <span class="rental-status status-<?= $escape($rental["status"]) ?>">
-                                                <?= $escape(ucfirst((string) $rental["status"])) ?>
-                                            </span>
-                                        </td>
-                                        <td>
-                                            <strong><?= $escape($rental["customer_name"]) ?></strong>
-                                            <span>Username: <?= $escape($rental["username"]) ?></span>
-                                            <span><?= $escape($rental["customer_email"]) ?></span>
-                                            <span><?= $escape($rental["customer_phone"]) ?></span>
-                                            <span><?= nl2br($escape($rental["customer_address"])) ?></span>
-                                        </td>
+                                        <td><?= $rentalIndex + 1 ?></td>
+                                        <td><?= $escape($rental["customer_name"]) ?></td>
+                                        <td><?= $escape($rental["customer_email"]) ?></td>
+                                        <td><?= $escape($rental["customer_phone"]) ?></td>
+                                        <td class="rental-address-column"><?= nl2br($escape($rental["customer_address"])) ?></td>
                                         <td>
                                             <?php if (!empty($itemsByRental[$rentalId])): ?>
                                                 <ul class="rental-items">
                                                     <?php foreach ($itemsByRental[$rentalId] as $item): ?>
                                                         <li>
                                                             <?= $escape($item["costume_name"] ?? "Kostum dihapus") ?>
-                                                            <?php if (!empty($item["size"])): ?>
-                                                                (<?= $escape($item["size"]) ?>)
-                                                            <?php endif; ?>
                                                             × <?= (int) $item["quantity"] ?>
-                                                            <span>
-                                                                Rp <?= number_format((float) $item["subtotal"], 0, ",", ".") ?>
-                                                            </span>
                                                         </li>
                                                     <?php endforeach; ?>
                                                 </ul>
@@ -628,15 +560,12 @@ try {
                                                 <span>Detail tidak tersedia</span>
                                             <?php endif; ?>
                                         </td>
-                                        <td>
-                                            <?= $escape(date("d-m-Y", strtotime($rental["start_date"]))) ?>
-                                            <span>sampai</span>
-                                            <?= $escape(date("d-m-Y", strtotime($rental["return_date"]))) ?>
-                                        </td>
+                                        <td><?= $escape(date("d-m-Y", strtotime($rental["start_date"]))) ?></td>
+                                        <td><?= $escape(date("d-m-Y", strtotime($rental["return_date"]))) ?></td>
+                                        <td><?= (int) $rental["duration_days"] ?> hari</td>
                                         <td>Rp <?= number_format((float) $rental["total_price"], 0, ",", ".") ?></td>
-                                        <td>
-                                            <span><?= $escape($rental["payment_method"] ?? "Belum diatur") ?></span>
-                                            <span><?= $escape(ucfirst((string) ($rental["payment_status"] ?? "unpaid"))) ?></span>
+                                        <td class="rental-status-column">
+                                            <?= $escape(ucfirst((string) $rental["status"])) ?>
                                         </td>
                                         <td>
                                             <div class="report-actions">
@@ -712,17 +641,7 @@ try {
                                 >
                             </div>
                             <div class="edit-form-field">
-                                <label for="category">Kategori</label>
-                                <input
-                                    id="category"
-                                    type="text"
-                                    name="category"
-                                    maxlength="50"
-                                    value="<?= $escape($editCostume["category"] ?? "") ?>"
-                                >
-                            </div>
-                            <div class="edit-form-field">
-                                <label for="size">Ukuran / varian</label>
+                                <label for="size">Ukuran</label>
                                 <input
                                     id="size"
                                     type="text"
@@ -733,28 +652,15 @@ try {
                                 >
                             </div>
                             <div class="edit-form-field">
-                                <label for="price_per_day">Harga per hari (Rp)</label>
+                                <label for="price_per_3_days">Harga rental</label>
                                 <input
-                                    id="price_per_day"
+                                    id="price_per_3_days"
                                     type="number"
-                                    name="price_per_day"
+                                    name="price_per_3_days"
                                     min="0.01"
                                     max="9999999999.99"
                                     step="0.01"
-                                    value="<?= $escape($editCostume["price_per_day"] ?? "") ?>"
-                                    required
-                                >
-                            </div>
-                            <div class="edit-form-field">
-                                <label for="stock">Stok</label>
-                                <input
-                                    id="stock"
-                                    type="number"
-                                    name="stock"
-                                    min="0"
-                                    max="1000000"
-                                    step="1"
-                                    value="<?= $escape($editCostume["stock"] ?? "0") ?>"
+                                    value="<?= $escape($editCostume["price_per_3_days"] ?? "") ?>"
                                     required
                                 >
                             </div>
@@ -783,11 +689,11 @@ try {
                             ><?= $escape($editCostume["description"] ?? "") ?></textarea>
                         </div>
 
-                        <p class="costume-form-help">
+                        <!-- <p class="costume-form-help">
                             Kostum dengan nama yang sama dikelompokkan di katalog. Tambahkan ukuran berbeda sebagai varian.
-                            Nama, kategori, dan deskripsi berlaku untuk semua varian; ukuran, harga, dan stok hanya untuk varian ini.
-                            Unggah JPG jika nama belum memiliki preview; gambar yang sudah ada tidak ditimpa.
-                        </p>
+                            Nama dan deskripsi berlaku untuk semua varian; ukuran dan harga rental 3 hari berlaku untuk varian ini.
+                            Stok tidak berubah saat mengedit; kostum baru dimulai dengan stok 1. Unggah JPG jika nama belum memiliki preview.
+                        </p> -->
                         <button class="admin-action-button" type="submit">
                             <?= $editCostume ? "Simpan Perubahan" : "Tambah Kostum" ?>
                         </button>
@@ -801,7 +707,7 @@ try {
                     </div>
                     <form class="report-search" action="admin.php" method="GET">
                         <input type="hidden" name="tab" value="costumes">
-                        <label for="costume-search-input">Cari nama, kategori, deskripsi, atau ukuran kostum</label>
+                        <label for="costume-search-input">Cari nama, deskripsi, atau ukuran kostum</label>
                         <div>
                             <input
                                 id="costume-search-input"
@@ -821,26 +727,20 @@ try {
                             <table class="report-table">
                                 <thead>
                                     <tr>
-                                        <th>Kostum</th>
-                                        <th>Ukuran</th>
-                                        <th>Harga / hari</th>
-                                        <th>Stok</th>
+                                            <th>ID</th>
+                                            <th>Nama Kostum</th>
+                                            <th>Deskripsi</th>
+                                            <th>Harga Rental 3 Hari</th>
                                         <th>Aksi</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     <?php foreach ($costumes as $costume): ?>
                                         <tr>
-                                            <td>
-                                                <strong><?= $escape($costume["costume_name"]) ?></strong>
-                                                <span><?= $escape($costume["category"] ?? "Tanpa kategori") ?></span>
-                                                <?php if (!empty($costume["description"])): ?>
-                                                    <span><?= $escape($costume["description"]) ?></span>
-                                                <?php endif; ?>
-                                            </td>
-                                            <td><?= $escape($costume["size"] ?? "—") ?></td>
-                                            <td>Rp <?= number_format((float) $costume["price_per_day"], 0, ",", ".") ?></td>
-                                            <td><?= (int) $costume["stock"] ?></td>
+                                            <td><?= (int) $costume["costume_id"] ?></td>
+                                            <td><?= $escape($costume["costume_name"]) ?></td>
+                                            <td><?= nl2br($escape($costume["description"] ?? "—")) ?></td>
+                                            <td>Rp <?= number_format((float) $costume["price_per_3_days"], 0, ",", ".") ?></td>
                                             <td>
                                                 <div class="report-actions">
                                                     <a
@@ -875,68 +775,6 @@ try {
             <?php if ($userLoadError): ?>
                 <p class="admin-error">Data akun tidak dapat dimuat dari database.</p>
             <?php else: ?>
-                <?php if ($editUser): ?>
-                    <section class="report-table-section costume-form-section" id="user-form">
-                        <div class="report-title">
-                            <h2>Edit Akun #<?= (int) $editUser["user_id"] ?></h2>
-                            <a class="admin-cancel-link" href="admin.php?tab=users&amp;q=<?= rawurlencode($search) ?>">Batal</a>
-                        </div>
-
-                        <form class="rental-edit-form" action="process/admin_user_process.php" method="POST">
-                            <input type="hidden" name="csrf_token" value="<?= $escape($_SESSION["admin_csrf_token"]) ?>">
-                            <input type="hidden" name="action" value="update">
-                            <input type="hidden" name="user_id" value="<?= (int) $editUser["user_id"] ?>">
-
-                            <div class="edit-form-grid">
-                                <div class="edit-form-field">
-                                    <label for="username">Username</label>
-                                    <input
-                                        id="username"
-                                        type="text"
-                                        name="username"
-                                        maxlength="50"
-                                        value="<?= $escape($editUser["username"]) ?>"
-                                        required
-                                    >
-                                </div>
-                                <div class="edit-form-field">
-                                    <label for="email">Email</label>
-                                    <input
-                                        id="email"
-                                        type="email"
-                                        name="email"
-                                        maxlength="100"
-                                        value="<?= $escape($editUser["email"]) ?>"
-                                        required
-                                    >
-                                </div>
-                                <div class="edit-form-field">
-                                    <label for="new_password">Password baru (opsional)</label>
-                                    <input
-                                        id="new_password"
-                                        type="password"
-                                        name="new_password"
-                                        minlength="8"
-                                        autocomplete="new-password"
-                                    >
-                                </div>
-                                <div class="edit-form-field">
-                                    <label for="confirm_password">Konfirmasi password baru</label>
-                                    <input
-                                        id="confirm_password"
-                                        type="password"
-                                        name="confirm_password"
-                                        minlength="8"
-                                        autocomplete="new-password"
-                                    >
-                                </div>
-                            </div>
-                            <p class="costume-form-help">Kosongkan kedua kolom password jika tidak ingin mengubahnya. Password baru minimal 8 karakter.</p>
-                            <button class="admin-action-button" type="submit">Simpan Perubahan</button>
-                        </form>
-                    </section>
-                <?php endif; ?>
-
                 <section class="report-table-section" aria-labelledby="users-heading">
                     <div class="report-title">
                         <h2 id="users-heading">Akun Terdaftar</h2>
@@ -944,7 +782,7 @@ try {
                     </div>
                     <form class="report-search" action="admin.php" method="GET">
                         <input type="hidden" name="tab" value="users">
-                        <label for="user-search-input">Cari username atau email</label>
+                        <label for="user-search-input">Cari nama, telepon, alamat, username, atau email</label>
                         <div>
                             <input
                                 id="user-search-input"
@@ -964,43 +802,84 @@ try {
                             <table class="report-table">
                                 <thead>
                                     <tr>
-                                        <th>ID</th>
-                                        <th>Username</th>
+                                        <th>ID Akun</th>
+                                        <th>Nama Lengkap</th>
                                         <th>Email</th>
-                                        <th>Tanggal terdaftar</th>
-                                        <th>Aksi</th>
+                                        <th>Telepon</th>
+                                        <th>Alamat</th>
+                                        <th>Riwayat Kostum</th>
+                                        <th>Total Rental</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     <?php foreach ($users as $user): ?>
                                         <tr>
                                             <td><?= (int) $user["user_id"] ?></td>
-                                            <td><?= $escape($user["username"]) ?></td>
-                                            <td><?= $escape($user["email"]) ?></td>
-                                            <td><?= $escape($user["created_at"]) ?></td>
+                                            <td><?= $escape($user["full_name"] ?? "Belum diisi") ?></td>
+                                            <td><?= $escape($user["email"] ?? "—") ?></td>
+                                            <td><?= $escape($user["phone"] ?? "—") ?></td>
+                                            <td><?= nl2br($escape($user["address"] ?? "—")) ?></td>
                                             <td>
-                                                <div class="report-actions">
-                                                    <a
-                                                        class="admin-edit-link"
-                                                        href="admin.php?tab=users&amp;edit_user=<?= (int) $user["user_id"] ?>&amp;q=<?= rawurlencode($search) ?>#user-form"
-                                                    >Edit</a>
-                                                    <form
-                                                        action="process/admin_user_process.php"
-                                                        method="POST"
-                                                        onsubmit="return confirm('Hapus akun ini? Riwayat rental akan dipertahankan tanpa tautan ke akun dan profil customer terkait akan dihapus.');"
-                                                    >
-                                                        <input type="hidden" name="csrf_token" value="<?= $escape($_SESSION["admin_csrf_token"]) ?>">
-                                                        <input type="hidden" name="action" value="delete">
-                                                        <input type="hidden" name="user_id" value="<?= (int) $user["user_id"] ?>">
-                                                        <button class="admin-delete-button" type="submit">Hapus</button>
-                                                    </form>
-                                                </div>
+                                                <?php $historyUserId = (int) $user["user_id"]; ?>
+                                                <?php if (!empty($rentalHistoryByUser[$historyUserId])): ?>
+                                                    <button
+                                                        class="admin-edit-link rental-history-button"
+                                                        type="button"
+                                                        data-history-dialog="history-dialog-<?= $historyUserId ?>"
+                                                    >Lihat Riwayat</button>
+                                                <?php else: ?>
+                                                    <button
+                                                        class="admin-edit-link rental-history-button"
+                                                        type="button"
+                                                        data-history-dialog="history-dialog-<?= $historyUserId ?>"
+                                                    >Lihat Riwayat</button>
+                                                <?php endif; ?>
                                             </td>
+                                            <td><?= (int) $user["rental_count"] ?></td>
                                         </tr>
                                     <?php endforeach; ?>
                                 </tbody>
                             </table>
                         </div>
+
+                        <?php foreach ($users as $user): ?>
+                            <?php
+                            $historyUserId = (int) $user["user_id"];
+                            $historyRows = $rentalHistoryByUser[$historyUserId] ?? [];
+                            ?>
+                            <dialog class="rental-history-dialog" id="history-dialog-<?= $historyUserId ?>">
+                                <div class="rental-history-header">
+                                    <h3>Riwayat Rental - <?= $escape($user["full_name"] ?? $user["username"] ?? "Pengguna") ?></h3>
+                                    <button class="rental-history-close" type="button" data-close-history aria-label="Tutup">×</button>
+                                </div>
+                                <?php if ($historyRows): ?>
+                                    <div class="report-table-wrap">
+                                        <table class="rental-history-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>No</th>
+                                                    <th>Nama Kostum</th>
+                                                    <th>Tanggal Mulai</th>
+                                                    <th>Tanggal Kembali</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <?php foreach ($historyRows as $historyIndex => $history): ?>
+                                                    <tr>
+                                                        <td><?= $historyIndex + 1 ?></td>
+                                                        <td><?= $escape($history["costume_name"] ?? "Kostum tidak tersedia") ?></td>
+                                                        <td><?= $escape(date("d-m-Y", strtotime($history["start_date"]))) ?></td>
+                                                        <td><?= $escape(date("d-m-Y", strtotime($history["return_date"]))) ?></td>
+                                                    </tr>
+                                                <?php endforeach; ?>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                <?php else: ?>
+                                    <p class="rental-history-empty">Belum ada riwayat rental.</p>
+                                <?php endif; ?>
+                            </dialog>
+                        <?php endforeach; ?>
                     <?php else: ?>
                         <p class="report-empty">
                             <?= $search !== "" ? "Tidak ada akun yang cocok dengan pencarian." : "Belum ada akun terdaftar." ?>
@@ -1024,7 +903,6 @@ try {
                                     <tr>
                                         <th>ID</th>
                                         <th>Nama</th>
-                                        <th>Email</th>
                                         <th>Kritik / Saran</th>
                                         <th>Tanggal</th>
                                         <th>Aksi</th>
@@ -1035,7 +913,6 @@ try {
                                         <tr>
                                             <td><?= (int) $feedback["feedback_id"] ?></td>
                                             <td><?= $escape($feedback["name"]) ?></td>
-                                            <td><?= $escape($feedback["email"]) ?></td>
                                             <td><?= nl2br($escape($feedback["message"])) ?></td>
                                             <td><?= $escape($feedback["created_at"]) ?></td>
                                             <td>
@@ -1062,5 +939,32 @@ try {
             <?php endif; ?>
         <?php endif; ?>
     </main>
+    <script>
+        document.querySelectorAll("[data-history-dialog]").forEach((button) => {
+            button.addEventListener("click", () => {
+                const dialog = document.getElementById(button.dataset.historyDialog);
+                if (dialog && typeof dialog.showModal === "function") {
+                    dialog.showModal();
+                }
+            });
+        });
+
+        document.querySelectorAll("[data-close-history]").forEach((button) => {
+            button.addEventListener("click", () => {
+                const dialog = button.closest("dialog");
+                if (dialog) {
+                    dialog.close();
+                }
+            });
+        });
+
+        document.querySelectorAll(".rental-history-dialog").forEach((dialog) => {
+            dialog.addEventListener("click", (event) => {
+                if (event.target === dialog) {
+                    dialog.close();
+                }
+            });
+        });
+    </script>
 </body>
 </html>

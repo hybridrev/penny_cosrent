@@ -22,6 +22,19 @@
     font-weight: 700;
 }
 
+.costume-card-price,
+.costume-stock-status {
+    display: block;
+    margin-top: 7px;
+    color: #4b354f;
+    font-size: 13px;
+}
+
+.costume-stock-status {
+    color: #28583c;
+    font-weight: 700;
+}
+
 .detail-content {
     padding-bottom: 32px;
 }
@@ -35,6 +48,28 @@
 
 .back-to-catalog:hover {
     text-decoration: underline;
+}
+
+.detail-home-button {
+    position: fixed;
+    top: 22px;
+    left: 22px;
+    z-index: 2;
+    min-width: 66px;
+    padding: 10px 14px;
+    border: 1px solid rgba(75, 42, 82, 0.58);
+    border-radius: 9px;
+    background: #fff;
+    color: #4b354f;
+    font-size: 13px;
+    text-align: center;
+    text-decoration: none;
+    transition: transform 150ms ease, background-color 150ms ease;
+}
+
+.detail-home-button:hover {
+    background: #fff;
+    transform: translateY(-1px);
 }
 
 .costume-detail-panel {
@@ -204,7 +239,33 @@
     color: #8b2635;
 }
 
+.booking-panel {
+    margin-top: 18px;
+    padding: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.42);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.booking-panel[hidden] {
+    display: none;
+}
+
+.booking-check-form {
+    display: grid;
+    gap: 12px;
+}
+
+.booking-check-form .detail-form-field {
+    margin-bottom: 0;
+}
+
 @media (max-width: 600px) {
+    .detail-home-button {
+        top: 12px;
+        left: 12px;
+    }
+
     .costume-detail-panel {
         grid-template-columns: 1fr;
         gap: 20px;

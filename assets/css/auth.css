@@ -34,6 +34,28 @@ body.auth-page {
     font-family: Honey, Arial, Helvetica, sans-serif;
 }
 
+.auth-home-button {
+    position: fixed;
+    top: 22px;
+    left: 22px;
+    z-index: 2;
+    min-width: 66px;
+    padding: 10px 14px;
+    border: 1px solid rgba(75, 42, 82, 0.58);
+    border-radius: 9px;
+    background: #fff;
+    color: var(--color-ink);
+    font-size: 13px;
+    text-align: center;
+    text-decoration: none;
+    transition: transform 150ms ease, background-color 150ms ease;
+}
+
+.auth-home-button:hover {
+    background: #fff;
+    transform: translateY(-1px);
+}
+
 .auth-shell {
     min-width: 550px;
     min-height: 550px;
@@ -246,6 +268,11 @@ body.auth-page {
 }
 
 @media (max-width: 600px) {
+    .auth-home-button {
+        top: 12px;
+        left: 12px;
+    }
+
     .auth-header {
         width: calc(100% - 20px);
         min-height: 76px;

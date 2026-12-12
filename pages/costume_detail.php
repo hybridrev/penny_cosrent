@@ -28,10 +28,10 @@ if ($notFound) {
     $name = "";
 } else {
     $stmt = $conn->prepare(
-        "SELECT costume_id, costume_name, category, description, size, price_per_day, stock
+        "SELECT costume_id, costume_name, description, price_per_3_days, stock
          FROM costumes
          WHERE costume_name = :costume_name
-         ORDER BY size, costume_id"
+         ORDER BY price_per_3_days, costume_id"
     );
     $stmt->execute([":costume_name" => $name]);
     $variants = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -46,8 +46,8 @@ $availableVariants = array_values(array_filter(
 ));
 
 $errorMessages = [
-    "invalid_dates" => "Tanggal rental tidak valid. Tanggal kembali harus setelah tanggal mulai.",
-    "unavailable" => "Ukuran kostum tersebut sudah tidak tersedia.",
+    "invalid_dates" => "Tanggal mulai rental tidak valid.",
+    "unavailable" => "Kostum ini sedang tidak tersedia.",
     "server" => "Pemesanan gagal diproses. Silakan coba kembali.",
 ];
 $error = $_GET["error"] ?? "";
@@ -56,10 +56,43 @@ if (!is_string($error)) {
 }
 $errorMessage = $errorMessages[$error] ?? "";
 $rentalSucceeded = isset($_GET["rented"]) && $_GET["rented"] === "success";
+$escape = static function ($value): string {
+    return htmlspecialchars((string) $value, ENT_QUOTES, "UTF-8");
+};
+if (empty($_SESSION["booking_csrf_token"])) {
+    $_SESSION["booking_csrf_token"] = bin2hex(random_bytes(32));
+}
+
+$bookingStatus = $_GET["booking"] ?? "";
+if (!is_string($bookingStatus)) {
+    $bookingStatus = "";
+}
+$selectedStartInput = $_GET["start_date"] ?? "";
+$selectedStartInput = is_string($selectedStartInput) ? $selectedStartInput : "";
+$selectedStartDate = DateTimeImmutable::createFromFormat("!Y-m-d", $selectedStartInput);
+$dateErrors = $selectedStartDate !== false
+    ? DateTimeImmutable::getLastErrors()
+    : false;
+if (
+    $selectedStartDate === false
+    || ($dateErrors !== false && ($dateErrors["warning_count"] > 0 || $dateErrors["error_count"] > 0))
+    || $selectedStartDate->format("Y-m-d") !== $selectedStartInput
+) {
+    $selectedStartDate = null;
+}
+
+$checkedBooking = $_SESSION["checked_booking"] ?? null;
+$bookingConfirmedForPage = false;
+if (
+    is_array($checkedBooking)
+    && (int) $checkedBooking["costume_id"] === (int) ($variants[0]["costume_id"] ?? 0)
+    && $selectedStartDate !== null
+    && ($checkedBooking["start_date"] ?? "") === $selectedStartDate->format("Y-m-d")
+) {
+    $bookingConfirmedForPage = true;
+}
 
 $description = "";
-$category = "";
-$sizes = [];
 $lowestPrice = null;
 $totalStock = 0;
 
@@ -67,17 +100,8 @@ foreach ($variants as $variant) {
     if ($description === "" && trim((string) $variant["description"]) !== "") {
         $description = (string) $variant["description"];
     }
-    if ($category === "" && trim((string) $variant["category"]) !== "") {
-        $category = (string) $variant["category"];
-    }
-
     if ((int) $variant["stock"] > 0) {
-        $size = trim((string) $variant["size"]);
-        if ($size !== "" && !in_array($size, $sizes, true)) {
-            $sizes[] = $size;
-        }
-
-        $price = (float) $variant["price_per_day"];
+        $price = (float) $variant["price_per_3_days"];
         $lowestPrice = $lowestPrice === null ? $price : min($lowestPrice, $price);
     }
 
@@ -102,6 +126,7 @@ $imageUrl = "../assets/images/costume/" . rawurlencode($name) . "/1.jpg";
 </head>
 
 <body class="home-page">
+    <a class="detail-home-button" href="../index.php">Back</a>
     <div class="blur-group">
         <header class="site-header">
             <a class="brand" href="../index.php">
@@ -115,7 +140,6 @@ $imageUrl = "../assets/images/costume/" . rawurlencode($name) . "/1.jpg";
         </header>
 
         <main class="home-content detail-content">
-            <a class="back-to-catalog" href="../index.php">← Kembali ke katalog</a>
 
             <?php if ($notFound): ?>
                 <section class="costume-detail-panel">
@@ -141,24 +165,12 @@ $imageUrl = "../assets/images/costume/" . rawurlencode($name) . "/1.jpg";
 
                         <dl class="costume-specifications">
                             <div>
-                                <dt>Kategori</dt>
-                                <dd><?= $category !== "" ? htmlspecialchars($category, ENT_QUOTES, "UTF-8") : "Belum diisi" ?></dd>
-                            </div>
-                            <div>
-                                <dt>Ukuran tersedia</dt>
-                                <dd><?= $sizes ? htmlspecialchars(implode(", ", $sizes), ENT_QUOTES, "UTF-8") : "Belum tersedia" ?></dd>
-                            </div>
-                            <div>
-                                <dt>Harga</dt>
+                                <dt>Harga Rental</dt>
                                 <dd>
                                     <?= $lowestPrice !== null
-                                        ? "Mulai Rp " . number_format($lowestPrice, 0, ",", ".") . " / hari"
+                                        ? "Rp " . number_format($lowestPrice, 0, ",", ".") . " / 3 hari"
                                         : "Belum tersedia" ?>
                                 </dd>
-                            </div>
-                            <div>
-                                <dt>Stok</dt>
-                                <dd><?= $variants ? (string) $totalStock . " tersedia" : "Belum diatur" ?></dd>
                             </div>
                         </dl>
 
@@ -174,22 +186,119 @@ $imageUrl = "../assets/images/costume/" . rawurlencode($name) . "/1.jpg";
 
                         <?php if (!$variants): ?>
                             <p class="detail-message detail-error">
-                                Data harga, ukuran, dan stok kostum ini belum dimasukkan ke database.
+                                Data harga dan stok kostum ini belum dimasukkan ke database.
                             </p>
                             <button class="rent-button" type="button" disabled>Rent Now</button>
-                        <?php elseif (!$availableVariants): ?>
-                            <p class="detail-message detail-error">Kostum ini sedang tidak tersedia.</p>
-                            <button class="rent-button" type="button" disabled>Rent Now</button>
                         <?php else: ?>
-                            <a
+                            <button
+                                id="show-booking-form"
                                 class="rent-button"
-                                href="rental_form.php?name=<?= rawurlencode($name) ?>"
-                            >Rent Now</a>
+                                type="button"
+                            >Rent Now</button>
+
+                            <section
+                                id="booking-panel"
+                                class="booking-panel"
+                                <?= ($_GET["booking"] ?? "") === "" ? "hidden" : "" ?>
+                            >
+                                <form
+                                    class="booking-check-form"
+                                    action="../process/check_booking_process.php"
+                                    method="POST"
+                                >
+                                    <input type="hidden" name="costume_id" value="<?= (int) $variants[0]["costume_id"] ?>">
+                                    <input
+                                        type="hidden"
+                                        name="booking_csrf_token"
+                                        value="<?= $escape($_SESSION["booking_csrf_token"]) ?>"
+                                    >
+                                    <div class="detail-form-field">
+                                        <label for="booking_start_date">Tanggal Mulai Rental</label>
+                                        <input
+                                            id="booking_start_date"
+                                            type="date"
+                                            name="start_date"
+                                            min="<?= date("Y-m-d") ?>"
+                                            value="<?= $escape($selectedStartInput) ?>"
+                                            required
+                                        >
+                                    </div>
+                                    <button class="rent-button" type="submit">Cek Tanggal Booking</button>
+                                </form>
+
+                                <?php if ($bookingStatus === "unavailable"): ?>
+                                    <p class="detail-message detail-error">
+                                        Kostum tidak tersedia. Kostum sudah memiliki booking pada minggu atau periode tanggal yang dipilih. Silakan pilih tanggal lain.
+                                    </p>
+                                <?php elseif ($bookingStatus === "invalid"): ?>
+                                    <p class="detail-message detail-error">
+                                        Tanggal mulai tidak valid atau sudah berlalu.
+                                    </p>
+                                <?php elseif ($bookingStatus === "server"): ?>
+                                    <p class="detail-message detail-error">
+                                        Pemeriksaan ketersediaan gagal. Silakan coba kembali.
+                                    </p>
+                                <?php elseif ($bookingStatus === "available" && $bookingConfirmedForPage): ?>
+                                    <p class="detail-message detail-success">
+                                        Kostum tersedia untuk booking pada tanggal yang dipilih.
+                                    </p>
+                                    <dl class="costume-specifications rental-specifications">
+                                        <div>
+                                            <dt>Tanggal Mulai</dt>
+                                            <dd><?= $escape(date("d-m-Y", strtotime($checkedBooking["start_date"]))) ?></dd>
+                                        </div>
+                                        <div>
+                                            <dt>Tanggal Kembali</dt>
+                                            <dd><?= $escape(date("d-m-Y", strtotime($checkedBooking["return_date"]))) ?></dd>
+                                        </div>
+                                        <div>
+                                            <dt>Durasi</dt>
+                                            <dd>3 Hari</dd>
+                                        </div>
+                                        <div>
+                                            <dt>Harga Rental</dt>
+                                            <dd>Rp <?= number_format((float) $lowestPrice, 0, ",", ".") ?> untuk 3 hari</dd>
+                                        </div>
+                                    </dl>
+                                    <form action="../process/rent_process.php" method="POST">
+                                        <input type="hidden" name="costume_id" value="<?= (int) $variants[0]["costume_id"] ?>">
+                                        <input type="hidden" name="start_date" value="<?= $escape($checkedBooking["start_date"]) ?>">
+                                        <input type="hidden" name="booking_check_token" value="<?= $escape($_SESSION["booking_check_token"] ?? "") ?>">
+                                        <button class="rent-button" type="submit">Konfirmasi Booking</button>
+                                    </form>
+                                <?php endif; ?>
+                            </section>
                         <?php endif; ?>
                     </div>
                 </section>
             <?php endif; ?>
         </main>
     </div>
+    <script>
+        const showBookingForm = document.getElementById("show-booking-form");
+        const bookingPanel = document.getElementById("booking-panel");
+        const bookingDateInput = document.getElementById("booking_start_date");
+
+        if (showBookingForm && bookingPanel) {
+            showBookingForm.addEventListener("click", () => {
+                bookingPanel.hidden = false;
+                if (bookingDateInput) {
+                    bookingDateInput.focus();
+                }
+            });
+        }
+
+        if (bookingDateInput) {
+            bookingDateInput.addEventListener("change", () => {
+                bookingPanel.querySelectorAll(".detail-message.detail-success, .rental-specifications").forEach((element) => {
+                    element.remove();
+                });
+                const confirmForm = bookingPanel.querySelector('form[action="../process/rent_process.php"]');
+                if (confirmForm) {
+                    confirmForm.remove();
+                }
+            });
+        }
+    </script>
 </body>
 </html>

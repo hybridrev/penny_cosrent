@@ -202,6 +202,42 @@ body.home-page {
     margin: 0 auto 40px;
 }
 
+.entry-choice {
+    width: min(calc(100% - 32px), 560px);
+    min-height: 360px;
+    margin: auto;
+    padding: 32px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+
+.entry-choice .brand {
+    margin-bottom: 20px;
+}
+
+.entry-choice .eyebrow {
+    margin-bottom: 10px;
+}
+
+.entry-choice .welcome-message {
+    margin: 14px 0 24px;
+}
+
+.entry-choice-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+}
+
+.entry-choice-actions .login-button {
+    min-width: 130px;
+    align-self: auto;
+}
+
 .welcome-card {
     min-height: 220px;
     border-bottom: 1px solid #ffffff;

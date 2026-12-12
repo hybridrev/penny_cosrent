@@ -4,8 +4,23 @@ session_start();
 require_once "config/database.php";
 
 $isLoggedIn = isset($_SESSION["user_id"], $_SESSION["username"]);
-$costumeNamesStmt = $conn->query("SELECT DISTINCT costume_name FROM costumes");
-$costumeNames = array_fill_keys($costumeNamesStmt->fetchAll(PDO::FETCH_COLUMN), true);
+$viewInput = $_GET["view"] ?? "";
+$showUserLanding = is_string($viewInput) && $viewInput === "user";
+$costumeNamesStmt = $conn->query(
+    "SELECT
+        costume_name,
+        MIN(CASE WHEN stock > 0 THEN price_per_3_days ELSE NULL END) AS package_price,
+        COALESCE(SUM(stock), 0) AS total_stock
+     FROM costumes
+     GROUP BY costume_name"
+);
+$costumeNames = [];
+foreach ($costumeNamesStmt->fetchAll(PDO::FETCH_ASSOC) as $costumeRow) {
+    $costumeNames[(string) $costumeRow["costume_name"]] = [
+        "package_price" => $costumeRow["package_price"],
+        "total_stock" => (int) $costumeRow["total_stock"],
+    ];
+}
 
 $costumeFolders = glob(
     __DIR__ . DIRECTORY_SEPARATOR . "assets" . DIRECTORY_SEPARATOR . "images"
@@ -33,6 +48,8 @@ foreach ($costumeFolders as $folder) {
     $costumes[] = [
         "name" => $name,
         "image" => "assets/images/costume/" . rawurlencode($name) . "/1.jpg",
+        "package_price" => $costumeNames[$name]["package_price"],
+        "total_stock" => $costumeNames[$name]["total_stock"],
     ];
 }
 
@@ -50,8 +67,22 @@ foreach ($costumeFolders as $folder) {
 
 <body class="home-page">
     <div class="blur-group">
+    <?php if (!$showUserLanding): ?>
+        <main class="entry-choice">
+            <a class="brand" href="index.php" aria-label="Penny Cosrent">
+                <!-- <img class="brand-logo" src="assets/images/logo.png" alt="Logo Penny Cosrent"> -->
+            </a>
+            <p class="eyebrow">PENNY COSRENT</p>
+            <h1 class="welcome-title">Masuk Sebagai</h1>
+            <p class="welcome-message">Silakan pilih jenis akses untuk melanjutkan.</p>
+            <div class="entry-choice-actions">
+                <a class="login-button" href="admin.php">Admin</a>
+                <a class="login-button" href="index.php?view=user">Pengguna</a>
+            </div>
+        </main>
+    <?php else: ?>
     <header class="site-header">
-        <a class="brand" href="index.php">
+        <a class="brand" href="index.php?view=user">
             <img class="brand-logo" src="assets/images/logo.png" alt="Logo Penny Cosrent">
             <!-- <span>Penny Cosrent</span> -->
         </a>
@@ -61,6 +92,7 @@ foreach ($costumeFolders as $folder) {
                 <a class="logout-link" href="auth/logout.php">Logout</a>
             <?php else: ?>
                 <a class="logout-link" href="auth/login.php">Login</a>
+                <a class="logout-link" href="auth/signup.php">Sign Up</a>
             <?php endif; ?>
         </nav>
     </header>
@@ -80,7 +112,7 @@ foreach ($costumeFolders as $folder) {
                 <p class="welcome-message">
                     Login untuk melanjutkan layanan Penny Cosrent.
                 </p>
-                <a class="login-button" href="auth/login.php">Login</a>
+                <span class="status-badge">Homepage</span>
             <?php endif; ?>
             </div>
 
@@ -107,6 +139,11 @@ foreach ($costumeFolders as $folder) {
                                 >
                                 <div class="costume-card-content">
                                     <h3><?= htmlspecialchars($costume["name"], ENT_QUOTES, "UTF-8") ?></h3>
+                                    <span class="costume-card-price">
+                                        <?= $costume["package_price"] !== null
+                                            ? "Rp " . number_format((float) $costume["package_price"], 0, ",", ".") . " / 3 hari"
+                                            : "Harga belum tersedia" ?>
+                                    </span>
                                     <span class="costume-card-action">Lihat detail</span>
                                 </div>
                             </article>
@@ -133,6 +170,7 @@ foreach ($costumeFolders as $folder) {
             Kritik &amp; Saran
         </a>
     </footer>
+    <?php endif; ?>
     </div>
 </body>
 </html>

@@ -88,50 +88,39 @@ if ($action === "delete") {
 }
 
 $nameInput = $_POST["costume_name"] ?? "";
-$categoryInput = $_POST["category"] ?? "";
 $descriptionInput = $_POST["description"] ?? "";
 $sizeInput = $_POST["size"] ?? "";
-$priceInput = $_POST["price_per_day"] ?? "";
-$stockInput = $_POST["stock"] ?? "";
+$priceInput = $_POST["price_per_3_days"] ?? "";
 
 if (
     !is_string($nameInput)
-    || !is_string($categoryInput)
     || !is_string($descriptionInput)
     || !is_string($sizeInput)
     || !is_string($priceInput)
-    || !is_string($stockInput)
 ) {
     $redirectError("invalid");
 }
 
 $costumeName = trim($nameInput);
-$category = trim($categoryInput);
 $description = trim($descriptionInput);
 $size = trim($sizeInput);
-$pricePerDay = trim($priceInput);
-$stock = filter_var($stockInput, FILTER_VALIDATE_INT);
+$pricePer3Days = trim($priceInput);
 
 $nameLengthValid = preg_match('/^.{1,100}$/us', $costumeName) === 1;
 $namePathSafe = preg_match('~[\\\\/:*?"<>|\x00-\x1F]~u', $costumeName) !== 1
     && !in_array($costumeName, [".", ".."], true)
     && preg_match('/[. ]$/u', $costumeName) !== 1;
 $sizeIsValid = preg_match('/^.{1,20}$/us', $size) === 1;
-$categoryIsValid = preg_match('/^.{0,50}$/us', $category) === 1;
 $descriptionIsValid = preg_match('/^.{0,5000}$/us', $description) === 1;
-$priceIsValid = preg_match('/^\d{1,10}(?:\.\d{1,2})?$/', $pricePerDay) === 1
-    && (float) $pricePerDay > 0;
+$priceIsValid = preg_match('/^\d{1,10}(?:\.\d{1,2})?$/', $pricePer3Days) === 1
+    && (float) $pricePer3Days > 0;
 
 if (
     !$nameLengthValid
     || !$namePathSafe
     || !$sizeIsValid
-    || !$categoryIsValid
     || !$descriptionIsValid
     || !$priceIsValid
-    || $stock === false
-    || $stock < 0
-    || $stock > 1000000
 ) {
     $redirectError("invalid");
 }
@@ -280,11 +269,10 @@ try {
     if ($action === "create") {
         $stmt = $conn->prepare(
             "UPDATE costumes
-             SET category = :category, description = :description, image = :image
+             SET description = :description, image = :image
              WHERE costume_name = :costume_name"
         );
         $stmt->execute([
-            ":category" => $category !== "" ? $category : null,
             ":description" => $description !== "" ? $description : null,
             ":image" => $imageRelativePath,
             ":costume_name" => $costumeName,
@@ -292,31 +280,27 @@ try {
 
         $stmt = $conn->prepare(
             "INSERT INTO costumes
-                (costume_name, category, description, size, price_per_day, stock, image)
+                (costume_name, description, size, price_per_3_days, stock, image)
              VALUES
-                (:costume_name, :category, :description, :size, :price_per_day, :stock, :image)"
+                (:costume_name, :description, :size, :price_per_3_days, 1, :image)"
         );
         $stmt->execute([
             ":costume_name" => $costumeName,
-            ":category" => $category !== "" ? $category : null,
             ":description" => $description !== "" ? $description : null,
             ":size" => $size,
-            ":price_per_day" => $pricePerDay,
-            ":stock" => $stock,
+            ":price_per_3_days" => $pricePer3Days,
             ":image" => $imageRelativePath,
         ]);
     } else {
         $stmt = $conn->prepare(
             "UPDATE costumes
              SET costume_name = :new_name,
-                 category = :category,
                  description = :description,
                  image = :image
              WHERE costume_name = :old_name"
         );
         $stmt->execute([
             ":new_name" => $costumeName,
-            ":category" => $category !== "" ? $category : null,
             ":description" => $description !== "" ? $description : null,
             ":image" => $imageRelativePath,
             ":old_name" => $oldName,
@@ -324,13 +308,12 @@ try {
 
         $stmt = $conn->prepare(
             "UPDATE costumes
-             SET size = :size, price_per_day = :price_per_day, stock = :stock
+             SET size = :size, price_per_3_days = :price_per_3_days
              WHERE costume_id = :costume_id"
         );
         $stmt->execute([
             ":size" => $size,
-            ":price_per_day" => $pricePerDay,
-            ":stock" => $stock,
+            ":price_per_3_days" => $pricePer3Days,
             ":costume_id" => $costumeId,
         ]);
     }

@@ -36,6 +36,7 @@ $defaultName = isset($_SESSION["username"]) && is_string($_SESSION["username"])
     <link rel="stylesheet" href="assets/css/auth.css">
 </head>
 <body class="auth-page">
+    <a class="auth-home-button" href="index.php">Back</a>
     <div class="auth-shell">
         <main class="auth-card">
             <p class="auth-eyebrow">PENNY COSRENT</p>
@@ -62,17 +63,6 @@ $defaultName = isset($_SESSION["username"]) && is_string($_SESSION["username"])
                         maxlength="100"
                         value="<?= $escape($defaultName) ?>"
                         placeholder="Nama Anda"
-                    >
-                </div>
-
-                <div class="form-field">
-                    <label for="email">Email (opsional)</label>
-                    <input
-                        id="email"
-                        type="email"
-                        name="email"
-                        maxlength="100"
-                        placeholder="nama@email.com"
                     >
                 </div>
 
