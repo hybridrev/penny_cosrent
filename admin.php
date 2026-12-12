@@ -727,7 +727,7 @@ try {
                             <table class="report-table">
                                 <thead>
                                     <tr>
-                                            <th>ID</th>
+                                            <th>No.</th>
                                             <th>Nama Kostum</th>
                                             <th>Deskripsi</th>
                                             <th>Harga Rental 3 Hari</th>
@@ -735,9 +735,9 @@ try {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <?php foreach ($costumes as $costume): ?>
+                                    <?php foreach ($costumes as $index => $costume): ?>
                                         <tr>
-                                            <td><?= (int) $costume["costume_id"] ?></td>
+                                            <td><?= $index + 1 ?></td>
                                             <td><?= $escape($costume["costume_name"]) ?></td>
                                             <td><?= nl2br($escape($costume["description"] ?? "—")) ?></td>
                                             <td>Rp <?= number_format((float) $costume["price_per_3_days"], 0, ",", ".") ?></td>
@@ -802,7 +802,7 @@ try {
                             <table class="report-table">
                                 <thead>
                                     <tr>
-                                        <th>ID Akun</th>
+                                        <th>No.</th>
                                         <th>Nama Lengkap</th>
                                         <th>Email</th>
                                         <th>Telepon</th>
@@ -812,9 +812,9 @@ try {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <?php foreach ($users as $user): ?>
+                                    <?php foreach ($users as $index => $user): ?>
                                         <tr>
-                                            <td><?= (int) $user["user_id"] ?></td>
+                                            <td><?= $index + 1 ?></td>
                                             <td><?= $escape($user["full_name"] ?? "Belum diisi") ?></td>
                                             <td><?= $escape($user["email"] ?? "—") ?></td>
                                             <td><?= $escape($user["phone"] ?? "—") ?></td>
