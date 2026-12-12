@@ -59,16 +59,37 @@ try {
     ]);
     $userId = (int) $conn->lastInsertId();
 
-    $stmt = $conn->prepare(
-        "INSERT INTO customer_profiles (user_id, full_name, phone, address)
-         VALUES (:user_id, :full_name, :phone, :address)"
-    );
-    $stmt->execute([
-        ":user_id" => $userId,
-        ":full_name" => $inputs["full_name"],
-        ":phone" => $phone,
-        ":address" => $inputs["address"],
-    ]);
+    $legacyNumberColumn = $conn
+        ->query("SHOW COLUMNS FROM customer_profiles LIKE 'number'")
+        ->fetch(PDO::FETCH_ASSOC);
+    $requiresLegacyNumber = $legacyNumberColumn
+        && $legacyNumberColumn["Null"] === "NO"
+        && $legacyNumberColumn["Default"] === null;
+
+    if ($requiresLegacyNumber) {
+        $stmt = $conn->prepare(
+            "INSERT INTO customer_profiles (user_id, full_name, number, phone, address)
+             VALUES (:user_id, :full_name, :number, :phone, :address)"
+        );
+        $stmt->execute([
+            ":user_id" => $userId,
+            ":full_name" => $inputs["full_name"],
+            ":number" => $phone,
+            ":phone" => $phone,
+            ":address" => $inputs["address"],
+        ]);
+    } else {
+        $stmt = $conn->prepare(
+            "INSERT INTO customer_profiles (user_id, full_name, phone, address)
+             VALUES (:user_id, :full_name, :phone, :address)"
+        );
+        $stmt->execute([
+            ":user_id" => $userId,
+            ":full_name" => $inputs["full_name"],
+            ":phone" => $phone,
+            ":address" => $inputs["address"],
+        ]);
+    }
 
     $conn->commit();
 } catch (PDOException $e) {

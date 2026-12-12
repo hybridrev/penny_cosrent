@@ -126,7 +126,7 @@ $imageUrl = "../assets/images/costume/" . rawurlencode($name) . "/1.jpg";
 </head>
 
 <body class="home-page">
-    <a class="detail-home-button" href="../index.php">Back</a>
+    <a class="detail-home-button" href="../index.php?view=user">Back</a>
     <div class="blur-group">
         <header class="site-header">
             <a class="brand" href="../index.php">

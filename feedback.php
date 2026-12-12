@@ -83,7 +83,7 @@ $defaultName = isset($_SESSION["username"]) && is_string($_SESSION["username"])
             </form>
 
             <p class="auth-footer">
-                <a href="index.php">Kembali ke beranda</a>
+                <a href="index.php?view=user">Kembali ke beranda</a>
             </p>
         </main>
     </div>

@@ -25,7 +25,7 @@ $errorMessage = is_string($error) ? ($errorMessages[$error] ?? "") : "";
 </head>
 
 <body class="auth-page" onload="document.querySelector('input[name=email]').focus()">
-    <a class="auth-home-button" href="../index.php">Back</a>
+    <a class="auth-home-button" href="../index.php?view=user">Back</a>
     <div class="auth-shell">
         <!-- <header class="auth-header">
             <a class="auth-brand" href="../index.php" aria-label="Penny Cosrent - Beranda">
