@@ -1,4 +1,4 @@
--- Data dummy 10 akun dan 10 transaksi rental untuk costume_rental.
+-- Data dummy 10 akun dan 5 transaksi rental untuk costume_rental.
 -- Password seluruh akun: 12345678
 -- Email dummy menggunakan alamat acak dengan domain @email.com.
 -- Seluruh alamat profil berada di Kota Palembang.
@@ -79,7 +79,8 @@ FROM tmp_dummy_accounts_rentals AS seed
 INNER JOIN users AS u ON u.email = seed.email
 INNER JOIN customer_profiles AS cp ON cp.user_id = u.user_id
 INNER JOIN costumes AS costume ON costume.costume_name = seed.costume_name
-WHERE NOT EXISTS (
+WHERE seed.seq <= 5
+  AND NOT EXISTS (
     SELECT 1
     FROM rentals AS existing
     WHERE existing.user_id = u.user_id
@@ -103,7 +104,8 @@ INNER JOIN rentals AS rental
    AND rental.return_date = DATE_ADD(seed.start_date, INTERVAL 3 DAY)
    AND rental.status = 'completed'
 INNER JOIN costumes AS costume ON costume.costume_name = seed.costume_name
-WHERE NOT EXISTS (
+WHERE seed.seq <= 5
+  AND NOT EXISTS (
     SELECT 1
     FROM rental_details AS existing_detail
     WHERE existing_detail.rental_id = rental.rental_id

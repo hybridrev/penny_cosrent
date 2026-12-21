@@ -355,9 +355,14 @@ body.home-page {
 }
 
 .costume-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: 14px;
+}
+
+.costume-grid > .costume-card-link {
+    flex: 0 0 calc((100% - 42px) / 4);
 }
 
 .costume-card {
@@ -467,6 +472,10 @@ body.home-page {
     }
 
     .costume-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        justify-content: center;
+    }
+
+    .costume-grid > .costume-card-link {
+        flex-basis: calc(50% - 7px);
     }
 }

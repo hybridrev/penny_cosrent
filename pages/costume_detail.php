@@ -28,7 +28,7 @@ if ($notFound) {
     $name = "";
 } else {
     $stmt = $conn->prepare(
-        "SELECT costume_id, costume_name, description, price_per_3_days, stock
+        "SELECT costume_id, costume_name, description, category, size, price_per_3_days, stock
          FROM costumes
          WHERE costume_name = :costume_name
          ORDER BY price_per_3_days, costume_id"
@@ -133,7 +133,7 @@ $imageUrl = "../assets/images/costume/" . rawurlencode($name) . "/1.jpg";
                 <img class="brand-logo" src="../assets/images/logo.png" alt="Logo Penny Cosrent">
             </a>
             <?php if ($isLoggedIn): ?>
-                <a class="logout-link" href="../auth/logout.php">Logout</a>
+                <a class="logout-link" href="profile.php">Profil</a>
             <?php else: ?>
                 <a class="logout-link" href="../auth/login.php">Login</a>
             <?php endif; ?>
@@ -159,11 +159,18 @@ $imageUrl = "../assets/images/costume/" . rawurlencode($name) . "/1.jpg";
                     <div class="detail-information">
                         <p class="eyebrow">DETAIL KOSTUM</p>
                         <h1><?= htmlspecialchars($name, ENT_QUOTES, "UTF-8") ?></h1>
-                        <p class="detail-description">
-                            <?= nl2br(htmlspecialchars($description, ENT_QUOTES, "UTF-8")) ?>
-                        </p>
 
                         <dl class="costume-specifications">
+                            <?php foreach ($variants as $variant): ?>
+                                <div>
+                                    <dt>Ukuran</dt>
+                                    <dd><?= $escape($variant["size"] ?? "—") ?></dd>
+                                </div>
+                                <div>
+                                    <dt>Kategori</dt>
+                                    <dd><?= $escape($variant["category"] ?? "—") ?></dd>
+                                </div>
+                            <?php endforeach; ?>
                             <div>
                                 <dt>Harga Rental</dt>
                                 <dd>
@@ -269,6 +276,9 @@ $imageUrl = "../assets/images/costume/" . rawurlencode($name) . "/1.jpg";
                                 <?php endif; ?>
                             </section>
                         <?php endif; ?>
+                        <p class="detail-description">
+                            <?= nl2br(htmlspecialchars($description, ENT_QUOTES, "UTF-8")) ?>
+                        </p>
                     </div>
                 </section>
             <?php endif; ?>

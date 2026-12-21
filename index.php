@@ -4,6 +4,20 @@ session_start();
 require_once "config/database.php";
 
 $isLoggedIn = isset($_SESSION["user_id"], $_SESSION["username"]);
+$greetingName = (string) ($_SESSION["username"] ?? "");
+if ($isLoggedIn) {
+    $nameStmt = $conn->prepare(
+        "SELECT full_name FROM customer_profiles WHERE user_id = :user_id"
+    );
+    $nameStmt->execute([":user_id" => (int) $_SESSION["user_id"]]);
+    $fullName = trim((string) $nameStmt->fetchColumn());
+    if ($fullName !== "") {
+        $nameParts = preg_split('/\s+/u', $fullName, 2, PREG_SPLIT_NO_EMPTY);
+        if (is_array($nameParts) && isset($nameParts[0])) {
+            $greetingName = $nameParts[0];
+        }
+    }
+}
 $viewInput = $_GET["view"] ?? "";
 $showUserLanding = is_string($viewInput) && $viewInput === "user";
 $costumeNamesStmt = $conn->query(
@@ -89,7 +103,7 @@ foreach ($costumeFolders as $folder) {
         <nav class="header-actions" aria-label="Navigasi akun">
             <!-- <a class="logout-link" href="admin.php">Admin</a> -->
             <?php if ($isLoggedIn): ?>
-                <a class="logout-link" href="auth/logout.php">Logout</a>
+                <a class="logout-link" href="pages/profile.php">Profil</a>
             <?php else: ?>
                 <a class="logout-link" href="auth/login.php">Login</a>
                 <a class="logout-link" href="auth/signup.php">Sign Up</a>
@@ -101,9 +115,9 @@ foreach ($costumeFolders as $folder) {
             <div class="welcome-card">
             <?php if ($isLoggedIn): ?>
                 <p class="eyebrow">BERANDA</p>
-                <h1 class="welcome-title">Halow, <?= htmlspecialchars($_SESSION["username"]) ?>!</h1>
+                <h1 class="welcome-title">Halow, <?= htmlspecialchars($greetingName, ENT_QUOTES, "UTF-8") ?>!</h1>
                 <p class="welcome-message">
-                    Selamat datang di Penny Cosrent, <?= htmlspecialchars($_SESSION["username"]) ?>.
+                    Selamat datang di Penny Cosrent, <?= htmlspecialchars($greetingName, ENT_QUOTES, "UTF-8") ?>.
                 </p>
                 <span class="status-badge">Homepage</span>
             <?php else: ?>

@@ -16,7 +16,7 @@ $profileStmt = $conn->prepare(
 );
 $profileStmt->execute([":user_id" => $userId]);
 if ($profileStmt->fetchColumn() !== false) {
-    header("Location: ../");
+    header("Location: ../index.php?view=user");
     exit;
 }
 
@@ -109,14 +109,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     }
                 }
 
-                header("Location: ../");
+                header("Location: ../index.php?view=user");
                 exit;
             } catch (PDOException $e) {
                 if ($e->getCode() === "23000") {
                     $profileStmt->execute([":user_id" => $userId]);
                     if ($profileStmt->fetchColumn() !== false) {
                         unset($_SESSION["profile_completion_csrf_token"]);
-                        header("Location: ../");
+                        header("Location: ../index.php?view=user");
                         exit;
                     }
                 }

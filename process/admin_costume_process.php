@@ -90,12 +90,14 @@ if ($action === "delete") {
 $nameInput = $_POST["costume_name"] ?? "";
 $descriptionInput = $_POST["description"] ?? "";
 $sizeInput = $_POST["size"] ?? "";
+$categoryInput = $_POST["category"] ?? "";
 $priceInput = $_POST["price_per_3_days"] ?? "";
 
 if (
     !is_string($nameInput)
     || !is_string($descriptionInput)
     || !is_string($sizeInput)
+    || !is_string($categoryInput)
     || !is_string($priceInput)
 ) {
     $redirectError("invalid");
@@ -104,13 +106,15 @@ if (
 $costumeName = trim($nameInput);
 $description = trim($descriptionInput);
 $size = trim($sizeInput);
+$category = trim($categoryInput);
 $pricePer3Days = trim($priceInput);
 
 $nameLengthValid = preg_match('/^.{1,100}$/us', $costumeName) === 1;
 $namePathSafe = preg_match('~[\\\\/:*?"<>|\x00-\x1F]~u', $costumeName) !== 1
     && !in_array($costumeName, [".", ".."], true)
     && preg_match('/[. ]$/u', $costumeName) !== 1;
-$sizeIsValid = preg_match('/^.{1,20}$/us', $size) === 1;
+$sizeIsValid = in_array($size, ["M", "S", "XL", "XXL"], true);
+$categoryIsValid = in_array($category, ["pria", "wanita"], true);
 $descriptionIsValid = preg_match('/^.{0,5000}$/us', $description) === 1;
 $priceIsValid = preg_match('/^\d{1,10}(?:\.\d{1,2})?$/', $pricePer3Days) === 1
     && (float) $pricePer3Days > 0;
@@ -119,6 +123,7 @@ if (
     !$nameLengthValid
     || !$namePathSafe
     || !$sizeIsValid
+    || !$categoryIsValid
     || !$descriptionIsValid
     || !$priceIsValid
 ) {
@@ -226,10 +231,11 @@ try {
 
     $duplicateSql =
         "SELECT COUNT(*) FROM costumes
-         WHERE costume_name = :costume_name AND size = :size";
+         WHERE costume_name = :costume_name AND size = :size AND category = :category";
     $duplicateParams = [
         ":costume_name" => $costumeName,
         ":size" => $size,
+        ":category" => $category,
     ];
     if ($action === "update") {
         $duplicateSql .= " AND costume_id != :costume_id";
@@ -280,12 +286,13 @@ try {
 
         $stmt = $conn->prepare(
             "INSERT INTO costumes
-                (costume_name, description, size, price_per_3_days, stock, image)
+                (costume_name, category, description, size, price_per_3_days, stock, image)
              VALUES
-                (:costume_name, :description, :size, :price_per_3_days, 1, :image)"
+                (:costume_name, :category, :description, :size, :price_per_3_days, 1, :image)"
         );
         $stmt->execute([
             ":costume_name" => $costumeName,
+            ":category" => $category,
             ":description" => $description !== "" ? $description : null,
             ":size" => $size,
             ":price_per_3_days" => $pricePer3Days,
@@ -308,10 +315,11 @@ try {
 
         $stmt = $conn->prepare(
             "UPDATE costumes
-             SET size = :size, price_per_3_days = :price_per_3_days
+             SET category = :category, size = :size, price_per_3_days = :price_per_3_days
              WHERE costume_id = :costume_id"
         );
         $stmt->execute([
+            ":category" => $category,
             ":size" => $size,
             ":price_per_3_days" => $pricePer3Days,
             ":costume_id" => $costumeId,

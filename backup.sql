@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 12, 2026 at 11:04 AM
+-- Generation Time: Dec 21, 2026 at 03:44 AM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.0.30
 
@@ -44,21 +44,21 @@ CREATE TABLE `costumes` (
 --
 
 INSERT INTO `costumes` (`costume_id`, `costume_name`, `category`, `description`, `size`, `price_per_3_days`, `stock`, `image`, `created_at`) VALUES
-(1, 'Hitori Gotoh', 'Anime', 'Kostum cosplay', 'M', 150000.00, 1, 'costume/Hitori Gotoh/1.jpg', '2026-11-28 13:25:03'),
-(2, 'Jubah Survey Corps', 'Anime', 'Kostum cosplay', 'M', 150000.00, 1, 'costume/Jubah Survey Corps/1.jpg', '2026-11-28 13:25:03'),
-(3, 'Kanao', 'Anime', 'Kostum cosplay', 'XL', 150000.00, 1, 'costume/Kanao/1.jpg', '2026-11-28 13:25:03'),
-(4, 'Lance Crown', 'Anime', 'Kostum cosplay', 'M', 150000.00, 1, 'costume/Lance Crown/1.jpg', '2026-11-28 13:25:03'),
-(5, 'Lemon Irvine', 'Anime', 'Kostum cosplay', 'S', 150000.00, 1, 'costume/Lemon Irvine/1.jpg', '2026-11-28 13:25:03'),
-(6, 'Lunox - Divine Goddess', 'Anime', 'Kostum cosplay', 'L', 150000.00, 1, 'costume/Lunox - Divine Goddess/1.jpg', '2026-11-28 13:25:03'),
-(7, 'Mashle', 'Anime', 'Kostum cosplay', 'M', 150000.00, 1, 'costume/Mashle/1.jpg', '2026-11-28 13:25:03'),
-(8, 'Mikasa Ackerman', 'Anime', 'Kostum cosplay', 'L', 150000.00, 1, 'costume/Mikasa Ackerman/2.jpg', '2026-11-28 13:25:03'),
-(9, 'Mikasa Last Scene', 'Anime', 'Kostum cosplay', 'XL', 150000.00, 1, 'costume/Mikasa Last Scene/3.jpg', '2026-11-28 13:25:03'),
-(10, 'Muichiro Tokito', 'Anime', 'Kostum cosplay', 'M', 150000.00, 1, 'costume/Muichiro Tokito/1.jpg', '2026-11-28 13:25:03'),
-(11, 'Orter Madl', 'Anime', 'Kostum cosplay', 'L', 150000.00, 1, 'costume/Orter Madl/1.jpg', '2026-11-28 13:25:03'),
-(12, 'Pieck Finger', 'Anime', 'Kostum cosplay', 'XL', 150000.00, 1, 'costume/Pieck Finger/1.jpg', '2026-11-28 13:25:03'),
-(13, 'Shinobu', 'Anime', 'Kostum cosplay', 'M', 150000.00, 1, 'costume/Shinobu/1.jpg', '2026-11-28 13:25:03'),
-(14, 'Shoko', 'Anime', 'Kostum cosplay', 'L', 150000.00, 1, 'costume/Shoko/1.jpg', '2026-11-28 13:25:03'),
-(15, 'Survey Corps Coat', 'Anime', 'Kostum cosplay', 'XL', 150000.00, 1, 'costume/Survey Corps Coat/1.jpg', '2026-11-28 13:25:03');
+(1, 'Hitori Gotoh', 'wanita', 'Kostum Hitori Gotoh dari Anime \"Bocchi the Rock!\".', 'M', 50000.00, 2, 'assets/images/costume/Hitori Gotoh/1.jpg', '2026-11-28 13:25:03'),
+(2, 'Jubah Survey Corps', 'pria', 'Jubah Survey Corps dari Anime \"Attack on Titan\".', 'S', 50000.00, 1, 'assets/images/costume/Jubah Survey Corps/1.jpg', '2026-11-28 13:25:03'),
+(3, 'Kanao', 'wanita', 'Kostum Tsuyuri Kanao dari Anime \"Demon Slayer\".', 'S', 50000.00, 1, 'assets/images/costume/Kanao/1.jpg', '2026-11-28 13:25:03'),
+(4, 'Lance Crown', 'pria', 'Kostum Lance Crown dari Anime \"Mashle: Magic and Muscles\".', 'XL', 50000.00, 1, 'assets/images/costume/Lance Crown/1.jpg', '2026-11-28 13:25:03'),
+(5, 'Lemon Irvine', 'wanita', 'Kostum Lemon Irvine dari Anime \"Mashle: Magic and Muscles\".', 'S', 50000.00, 1, 'assets/images/costume/Lemon Irvine/1.jpg', '2026-11-28 13:25:03'),
+(6, 'Lunox - Divine Goddess', 'wanita', 'Kostum Lunox Legend dari Game \"Mobile Legends\".', 'M', 150000.00, 1, 'assets/images/costume/Lunox - Divine Goddess/1.jpg', '2026-11-28 13:25:03'),
+(7, 'Mashle', 'pria', 'Kostum Mash dari Anime \"Mashle: Magic and Muscles\".', 'XL', 50000.00, 1, 'assets/images/costume/Mashle/1.jpg', '2026-11-28 13:25:03'),
+(8, 'Mikasa Ackerman', 'wanita', 'Kostum Mikasa dari Anime \"Attack on Titan\".', 'M', 75000.00, 1, 'assets/images/costume/Mikasa Ackerman/1.jpg', '2026-11-28 13:25:03'),
+(9, 'Mikasa Last Scene', 'wanita', 'Kostum Mikasa dari Anime \"Attack on Titan\".', 'M', 25000.00, 1, 'assets/images/costume/Mikasa Last Scene/1.jpg', '2026-11-28 13:25:03'),
+(10, 'Muichiro Tokito', 'pria', 'Kostum Muichiro Tokito dari Anime \"Demon Slayer\".', 'S', 75000.00, 1, 'assets/images/costume/Muichiro Tokito/1.jpg', '2026-11-28 13:25:03'),
+(11, 'Orter Madl', 'pria', 'Kostum Orter Madl dari Anime \"Mashle: Magic and Muscles\".', 'XL', 100000.00, 1, 'assets/images/costume/Orter Madl/1.jpg', '2026-11-28 13:25:03'),
+(12, 'Pieck Finger', 'wanita', 'Kostum Pieck dari Anime \"Attack on Titan\".', 'S', 75000.00, 1, 'assets/images/costume/Pieck Finger/1.jpg', '2026-11-28 13:25:03'),
+(13, 'Shinobu', 'wanita', 'Kostum Shinobu dari Anime \"Demon Slayer\".', 'M', 70000.00, 1, 'assets/images/costume/Shinobu/1.jpg', '2026-11-28 13:25:03'),
+(14, 'Shoko', 'wanita', 'Kostum Shoko Ieiri Season 2 dari Anime \"Jujutsu Kaisen\".', 'M', 75000.00, 1, 'assets/images/costume/Shoko/1.jpg', '2026-11-28 13:25:03'),
+(15, 'Survey Corps Coat', 'pria', 'Kostum Survey Corps dari Anime \"Attack on Titan\".', 'XL', 70000.00, 1, 'assets/images/costume/Survey Corps Coat/1.jpg', '2026-11-28 13:25:03');
 
 -- --------------------------------------------------------
 
@@ -80,7 +80,28 @@ CREATE TABLE `customer_profiles` (
 --
 
 INSERT INTO `customer_profiles` (`profile_id`, `user_id`, `full_name`, `number`, `phone`, `address`) VALUES
-(1, 1, 'Kinaa', NULL, '0899999999', 'Jln ayam terbang');
+(1, 1, 'Kinasih', '0899999999', '0899999999', 'Jln ayam terbang'),
+(4, 4, 'Aben', NULL, '08454352352', 'Jln tembok tenggelam'),
+(35, 35, 'Alya Pratama', NULL, '081200000001', 'Jl. Melati No. 1, Bandung'),
+(36, 36, 'Bagas Saputra', NULL, '081200000002', 'Jl. Kenanga No. 2, Jakarta'),
+(37, 37, 'Citra Maharani', NULL, '081200000003', 'Jl. Mawar No. 3, Bogor'),
+(38, 38, 'Dimas Nugraha', NULL, '081200000004', 'Jl. Anggrek No. 4, Depok'),
+(39, 39, 'Eka Putri', NULL, '081200000005', 'Jl. Dahlia No. 5, Bekasi'),
+(40, 40, 'Farhan Akbar', NULL, '081200000006', 'Jl. Flamboyan No. 6, Tangerang'),
+(41, 41, 'Gita Larasati', NULL, '081200000007', 'Jl. Cempaka No. 7, Yogyakarta'),
+(42, 42, 'Hanif Ramadhan', NULL, '081200000008', 'Jl. Teratai No. 8, Surabaya'),
+(43, 43, 'Intan Permata', NULL, '081200000009', 'Jl. Kamboja No. 9, Semarang'),
+(44, 44, 'Joko Santoso', NULL, '081200000010', 'Jl. Pahlawan No. 10, Malang'),
+(75, 75, 'Alya Pratama', NULL, '081200000001', 'Jl. Melati No. 1, Palembang'),
+(76, 76, 'Bagas Saputra', NULL, '081200000002', 'Jl. Kenanga No. 2, Palembang'),
+(77, 77, 'Citra Maharani', NULL, '081200000003', 'Jl. Mawar No. 3, Palembang'),
+(78, 78, 'Dimas Nugraha', NULL, '081200000004', 'Jl. Anggrek No. 4, Palembang'),
+(79, 79, 'Eka Putri', NULL, '081200000005', 'Jl. Dahlia No. 5, Palembang'),
+(80, 80, 'Farhan Akbar', NULL, '081200000006', 'Jl. Flamboyan No. 6, Palembang'),
+(81, 81, 'Gita Larasati', NULL, '081200000007', 'Jl. Cempaka No. 7, Palembang'),
+(82, 82, 'Hanif Ramadhan', NULL, '081200000008', 'Jl. Teratai No. 8, Palembang'),
+(83, 83, 'Intan Permata', NULL, '081200000009', 'Jl. Kamboja No. 9, Palembang'),
+(84, 84, 'Joko Santoso', NULL, '081200000010', 'Jl. Pahlawan No. 10, Palembang');
 
 -- --------------------------------------------------------
 
@@ -145,7 +166,12 @@ CREATE TABLE `rentals` (
 --
 
 INSERT INTO `rentals` (`rental_id`, `user_id`, `renter_name`, `renter_email`, `renter_phone`, `renter_address`, `start_date`, `return_date`, `duration_days`, `total_price`, `status`, `created_at`) VALUES
-(3, 1, 'Kinaa', 'kinasih@email.com', '0899999999', 'Jln ayam terbang', '2026-12-13', '2026-12-16', 3, 150000.00, 'pending', '2026-12-12 09:38:29');
+(74, 75, 'Alya Pratama', 'alya.p.7842@email.com', '081200000001', 'Jl. Melati No. 1, Palembang', '2026-10-05', '2026-10-08', 3, 50000.00, 'completed', '2026-10-05 03:00:00'),
+(75, 76, 'Bagas Saputra', 'bagas.s.2196@email.com', '081200000002', 'Jl. Kenanga No. 2, Palembang', '2026-10-12', '2026-10-15', 3, 50000.00, 'completed', '2026-10-12 03:00:00'),
+(76, 77, 'Citra Maharani', 'citra.m.6305@email.com', '081200000003', 'Jl. Mawar No. 3, Palembang', '2026-10-19', '2026-10-22', 3, 50000.00, 'completed', '2026-10-19 03:00:00'),
+(77, 78, 'Dimas Nugraha', 'dimas.n.9471@email.com', '081200000004', 'Jl. Anggrek No. 4, Palembang', '2026-10-26', '2026-10-29', 3, 50000.00, 'completed', '2026-10-26 03:00:00'),
+(78, 79, 'Eka Putri', 'eka.p.3864@email.com', '081200000005', 'Jl. Dahlia No. 5, Palembang', '2026-11-02', '2026-11-05', 3, 50000.00, 'completed', '2026-11-02 03:00:00'),
+(81, 1, 'Kinasih', 'kinasih@email.com', '0899999999', 'Jln ayam terbang', '2026-12-31', '2027-01-03', 3, 50000.00, 'pending', '2026-12-21 02:42:54');
 
 -- --------------------------------------------------------
 
@@ -167,7 +193,12 @@ CREATE TABLE `rental_details` (
 --
 
 INSERT INTO `rental_details` (`detail_id`, `rental_id`, `costume_id`, `quantity`, `price`, `subtotal`) VALUES
-(3, 3, 1, 1, 150000.00, 150000.00);
+(74, 74, 1, 1, 50000.00, 50000.00),
+(75, 75, 2, 1, 50000.00, 50000.00),
+(76, 76, 3, 1, 50000.00, 50000.00),
+(77, 77, 4, 1, 50000.00, 50000.00),
+(78, 78, 5, 1, 50000.00, 50000.00),
+(81, 81, 1, 1, 50000.00, 50000.00);
 
 -- --------------------------------------------------------
 
@@ -188,7 +219,28 @@ CREATE TABLE `users` (
 --
 
 INSERT INTO `users` (`user_id`, `username`, `email`, `password_hash`, `created_at`) VALUES
-(1, 'Kinaa', 'kinasih@email.com', '$2y$10$lpSOHT5ztTpalFaWWYLBWuRnILVoVG64LRn58FsUk/86rcg3Yuonm', '2026-11-21 09:06:25');
+(1, 'Kinaa', 'kinasih@email.com', '$2y$10$lpSOHT5ztTpalFaWWYLBWuRnILVoVG64LRn58FsUk/86rcg3Yuonm', '2026-11-21 09:06:25'),
+(4, 'Aben', 'aben@email.com', '$2y$10$5iKbj0sYM5kJk7nA8nu2GuJTyg7PPKjNhefS7ftcd6YrkBPT1rCk.', '2026-12-12 10:13:27'),
+(35, 'Alya Pratama', 'dummy01@pennycosrent.test', '$2y$10$Y3okeWAhxVE0ORB/4EKJreEj/FGzmoB20pxM.yTfj3qn1LO3Q3iT6', '2026-12-12 10:28:42'),
+(36, 'Bagas Saputra', 'dummy02@pennycosrent.test', '$2y$10$Y3okeWAhxVE0ORB/4EKJreEj/FGzmoB20pxM.yTfj3qn1LO3Q3iT6', '2026-12-12 10:28:42'),
+(37, 'Citra Maharani', 'dummy03@pennycosrent.test', '$2y$10$Y3okeWAhxVE0ORB/4EKJreEj/FGzmoB20pxM.yTfj3qn1LO3Q3iT6', '2026-12-12 10:28:42'),
+(38, 'Dimas Nugraha', 'dummy04@pennycosrent.test', '$2y$10$Y3okeWAhxVE0ORB/4EKJreEj/FGzmoB20pxM.yTfj3qn1LO3Q3iT6', '2026-12-12 10:28:42'),
+(39, 'Eka Putri', 'dummy05@pennycosrent.test', '$2y$10$Y3okeWAhxVE0ORB/4EKJreEj/FGzmoB20pxM.yTfj3qn1LO3Q3iT6', '2026-12-12 10:28:42'),
+(40, 'Farhan Akbar', 'dummy06@pennycosrent.test', '$2y$10$Y3okeWAhxVE0ORB/4EKJreEj/FGzmoB20pxM.yTfj3qn1LO3Q3iT6', '2026-12-12 10:28:42'),
+(41, 'Gita Larasati', 'dummy07@pennycosrent.test', '$2y$10$Y3okeWAhxVE0ORB/4EKJreEj/FGzmoB20pxM.yTfj3qn1LO3Q3iT6', '2026-12-12 10:28:42'),
+(42, 'Hanif Ramadhan', 'dummy08@pennycosrent.test', '$2y$10$Y3okeWAhxVE0ORB/4EKJreEj/FGzmoB20pxM.yTfj3qn1LO3Q3iT6', '2026-12-12 10:28:42'),
+(43, 'Intan Permata', 'dummy09@pennycosrent.test', '$2y$10$Y3okeWAhxVE0ORB/4EKJreEj/FGzmoB20pxM.yTfj3qn1LO3Q3iT6', '2026-12-12 10:28:42'),
+(44, 'Joko Santoso', 'dummy10@pennycosrent.test', '$2y$10$Y3okeWAhxVE0ORB/4EKJreEj/FGzmoB20pxM.yTfj3qn1LO3Q3iT6', '2026-12-12 10:28:42'),
+(75, 'Alya Pratama', 'alya.p.7842@email.com', '$2y$10$Y3okeWAhxVE0ORB/4EKJreEj/FGzmoB20pxM.yTfj3qn1LO3Q3iT6', '2026-12-21 02:25:01'),
+(76, 'Bagas Saputra', 'bagas.s.2196@email.com', '$2y$10$Y3okeWAhxVE0ORB/4EKJreEj/FGzmoB20pxM.yTfj3qn1LO3Q3iT6', '2026-12-21 02:25:01'),
+(77, 'Citra Maharani', 'citra.m.6305@email.com', '$2y$10$Y3okeWAhxVE0ORB/4EKJreEj/FGzmoB20pxM.yTfj3qn1LO3Q3iT6', '2026-12-21 02:25:01'),
+(78, 'Dimas Nugraha', 'dimas.n.9471@email.com', '$2y$10$Y3okeWAhxVE0ORB/4EKJreEj/FGzmoB20pxM.yTfj3qn1LO3Q3iT6', '2026-12-21 02:25:01'),
+(79, 'Eka Putri', 'eka.p.3864@email.com', '$2y$10$Y3okeWAhxVE0ORB/4EKJreEj/FGzmoB20pxM.yTfj3qn1LO3Q3iT6', '2026-12-21 02:25:01'),
+(80, 'Farhan Akbar', 'farhan.a.5713@email.com', '$2y$10$Y3okeWAhxVE0ORB/4EKJreEj/FGzmoB20pxM.yTfj3qn1LO3Q3iT6', '2026-12-21 02:25:01'),
+(81, 'Gita Larasati', 'gita.l.8027@email.com', '$2y$10$Y3okeWAhxVE0ORB/4EKJreEj/FGzmoB20pxM.yTfj3qn1LO3Q3iT6', '2026-12-21 02:25:01'),
+(82, 'Hanif Ramadhan', 'hanif.r.1438@email.com', '$2y$10$Y3okeWAhxVE0ORB/4EKJreEj/FGzmoB20pxM.yTfj3qn1LO3Q3iT6', '2026-12-21 02:25:01'),
+(83, 'Intan Permata', 'intan.p.6950@email.com', '$2y$10$Y3okeWAhxVE0ORB/4EKJreEj/FGzmoB20pxM.yTfj3qn1LO3Q3iT6', '2026-12-21 02:25:01'),
+(84, 'Joko Santoso', 'joko.s.4286@email.com', '$2y$10$Y3okeWAhxVE0ORB/4EKJreEj/FGzmoB20pxM.yTfj3qn1LO3Q3iT6', '2026-12-21 02:25:01');
 
 --
 -- Indexes for dumped tables
@@ -258,7 +310,7 @@ ALTER TABLE `costumes`
 -- AUTO_INCREMENT for table `customer_profiles`
 --
 ALTER TABLE `customer_profiles`
-  MODIFY `profile_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `profile_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=90;
 
 --
 -- AUTO_INCREMENT for table `feedbacks`
@@ -276,19 +328,19 @@ ALTER TABLE `payments`
 -- AUTO_INCREMENT for table `rentals`
 --
 ALTER TABLE `rentals`
-  MODIFY `rental_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `rental_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=82;
 
 --
 -- AUTO_INCREMENT for table `rental_details`
 --
 ALTER TABLE `rental_details`
-  MODIFY `detail_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `detail_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=82;
 
 --
 -- AUTO_INCREMENT for table `users`
 --
 ALTER TABLE `users`
-  MODIFY `user_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `user_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=90;
 
 --
 -- Constraints for dumped tables

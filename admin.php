@@ -15,6 +15,8 @@ if (empty($_SESSION["admin_csrf_token"])) {
 $escape = static function ($value): string {
     return htmlspecialchars((string) $value, ENT_QUOTES, "UTF-8");
 };
+$editIconSvg = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zm17.71-10.04a1 1 0 0 0 0-1.42l-2.5-2.5a1 1 0 0 0-1.42 0l-1.83 1.83 3.75 3.75 2-1.66z"/></svg>';
+$deleteIconSvg = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-13H5l1 13zM19 4h-3.5l-1-1h-5L8.5 4H5v2h14V4z"/><path d="M9 9h2v8H9zm4 0h2v8h-2z" fill="#fff"/></svg>';
 
 $tabInput = $_GET["tab"] ?? "report";
 $activeTab = is_string($tabInput) && in_array($tabInput, ["report", "costumes", "users", "feedback"], true)
@@ -55,7 +57,7 @@ $errorMessages = [
     "not_found" => "Transaksi rental tidak ditemukan.",
     "costume_not_found" => "Kostum tidak ditemukan.",
     "stock" => "Stok kostum tidak mencukupi untuk perubahan jumlah tersebut.",
-    "duplicate" => "Nama kostum dan ukuran tersebut sudah terdaftar.",
+    "duplicate" => "Nama kostum, ukuran, dan kategori tersebut sudah terdaftar.",
     "costume_in_use" => "Kostum ini digunakan pada transaksi rental, jadi tidak dapat dihapus.",
     "image_required" => "Unggah gambar JPG untuk kostum baru yang belum memiliki preview.",
     "image_invalid" => "Gambar harus berupa JPG/JPEG yang valid dan berukuran maksimal 5 MB.",
@@ -219,28 +221,30 @@ try {
 } elseif ($activeTab === "costumes") {
     try {
         $costumeSql =
-            "SELECT costume_id, costume_name, description, size, price_per_3_days, stock
+            "SELECT costume_id, costume_name, description, category, size, price_per_3_days, stock
              FROM costumes";
         $costumeParams = [];
         if ($search !== "") {
             $costumeSql .=
                 " WHERE costume_name LIKE :costume_name
                     OR description LIKE :description
-                    OR size LIKE :size";
+                    OR size LIKE :size
+                    OR category LIKE :category";
             $costumeParams = [
                 ":costume_name" => $searchPattern,
                 ":description" => $searchPattern,
                 ":size" => $searchPattern,
+                ":category" => $searchPattern,
             ];
         }
-        $costumeSql .= " ORDER BY costume_name, size, costume_id";
+        $costumeSql .= " ORDER BY costume_name, category, size, costume_id";
         $costumesStmt = $conn->prepare($costumeSql);
         $costumesStmt->execute($costumeParams);
         $costumes = $costumesStmt->fetchAll(PDO::FETCH_ASSOC);
 
         if ($editCostumeInput !== "" && !$editError) {
             $editCostumeStmt = $conn->prepare(
-                "SELECT costume_id, costume_name, description, size, price_per_3_days, stock
+                "SELECT costume_id, costume_name, description, category, size, price_per_3_days, stock
                  FROM costumes
                  WHERE costume_id = :costume_id"
             );
@@ -350,7 +354,7 @@ try {
                 KEY user_id (user_id)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci"
         );
-        $feedbacksStmt = $conn->query(
+        $feedbackSql =
             "SELECT
                 f.feedback_id,
                 f.user_id,
@@ -358,9 +362,20 @@ try {
                 f.message,
                 f.created_at
              FROM feedbacks f
-             LEFT JOIN users u ON u.user_id = f.user_id
-             ORDER BY f.created_at DESC, f.feedback_id DESC"
-        );
+             LEFT JOIN users u ON u.user_id = f.user_id";
+        $feedbackParams = [];
+        if ($search !== "") {
+            $feedbackSql .=
+                " WHERE COALESCE(NULLIF(f.name, ''), NULLIF(u.username, ''), 'Anonim') LIKE :name
+                    OR f.message LIKE :message";
+            $feedbackParams = [
+                ":name" => $searchPattern,
+                ":message" => $searchPattern,
+            ];
+        }
+        $feedbackSql .= " ORDER BY f.created_at DESC, f.feedback_id DESC";
+        $feedbacksStmt = $conn->prepare($feedbackSql);
+        $feedbacksStmt->execute($feedbackParams);
         $feedbacks = $feedbacksStmt->fetchAll(PDO::FETCH_ASSOC);
     } catch (PDOException $e) {
         error_log("Admin feedback report failed: " . $e->getMessage());
@@ -454,7 +469,9 @@ try {
                 </article>
             </section>
 
+            <div class="admin-tab-layout<?= $editRental ? "" : " admin-tab-layout-single" ?>">
             <?php if ($editRental): ?>
+                <aside class="admin-form-column" aria-label="Edit rental">
                 <section class="report-table-section edit-rental-section" id="edit-rental">
                     <div class="report-title">
                         <h2>Edit Rental #<?= (int) $editRental["rental_id"] ?></h2>
@@ -493,30 +510,36 @@ try {
                         </button>
                     </form>
                 </section>
+                </aside>
             <?php endif; ?>
 
+                <div class="admin-table-column">
+                    <section class="report-table-section admin-search-panel">
+                        <div class="report-title">
+                            <h2>Filter Rental</h2>
+                        </div>
+                        <form class="report-search" action="admin.php" method="GET">
+                            <label for="report-search-input">Cari nama, email, telepon, username, atau kostum</label>
+                            <div>
+                                <input
+                                    id="report-search-input"
+                                    type="search"
+                                    name="q"
+                                    value="<?= $escape($search) ?>"
+                                    placeholder="Masukkan kata pencarian"
+                                >
+                                <button class="admin-action-button" type="submit">Cari</button>
+                                <?php if ($search !== ""): ?>
+                                    <a class="admin-cancel-link" href="admin.php">Reset</a>
+                                <?php endif; ?>
+                            </div>
+                        </form>
+                    </section>
             <section class="report-table-section" aria-labelledby="rentals-heading">
                 <div class="report-title">
                     <h2 id="rentals-heading">Data Perental</h2>
                     <span><?= count($rentals) ?> transaksi<?= $search !== "" ? " ditemukan" : "" ?></span>
                 </div>
-
-                <form class="report-search" action="admin.php" method="GET">
-                    <label for="report-search-input">Cari nama, email, telepon, username, atau kostum</label>
-                    <div>
-                        <input
-                            id="report-search-input"
-                            type="search"
-                            name="q"
-                            value="<?= $escape($search) ?>"
-                            placeholder="Masukkan kata pencarian"
-                        >
-                        <button class="admin-action-button" type="submit">Cari</button>
-                        <?php if ($search !== ""): ?>
-                            <a class="admin-cancel-link" href="admin.php">Reset</a>
-                        <?php endif; ?>
-                    </div>
-                </form>
 
                 <?php if ($rentals): ?>
                     <div class="report-table-wrap">
@@ -569,7 +592,12 @@ try {
                                         </td>
                                         <td>
                                             <div class="report-actions">
-                                                <a class="admin-edit-link" href="admin.php?edit=<?= $rentalId ?>#edit-rental">Edit</a>
+                                                <a
+                                                    class="admin-edit-link admin-icon-action"
+                                                    href="admin.php?edit=<?= $rentalId ?>#edit-rental"
+                                                    aria-label="Edit rental #<?= $rentalId ?>"
+                                                    title="Edit rental"
+                                                ><?= $editIconSvg ?></a>
                                                 <form
                                                     action="process/admin_rental_process.php"
                                                     method="POST"
@@ -578,7 +606,12 @@ try {
                                                     <input type="hidden" name="csrf_token" value="<?= $escape($_SESSION["admin_csrf_token"]) ?>">
                                                     <input type="hidden" name="action" value="delete">
                                                     <input type="hidden" name="rental_id" value="<?= $rentalId ?>">
-                                                    <button class="admin-delete-button" type="submit">Hapus</button>
+                                                    <button
+                                                        class="admin-delete-button admin-icon-action"
+                                                        type="submit"
+                                                        aria-label="Hapus rental #<?= $rentalId ?>"
+                                                        title="Hapus rental"
+                                                    ><?= $deleteIconSvg ?></button>
                                                 </form>
                                             </div>
                                         </td>
@@ -593,11 +626,15 @@ try {
                     </p>
                 <?php endif; ?>
             </section>
+                </div>
+            </div>
         <?php endif; ?>
         <?php elseif ($activeTab === "costumes"): ?>
             <?php if ($costumeLoadError): ?>
                 <p class="admin-error">Data kostum tidak dapat dimuat dari database.</p>
             <?php else: ?>
+                <div class="admin-tab-layout costume-admin-layout">
+                    <aside class="admin-form-column" aria-label="Form dan filter kostum">
                 <section class="report-table-section costume-form-section" id="costume-form">
                     <div class="report-title">
                         <h2><?= $editCostume ? "Edit Kostum" : "Tambah Kostum" ?></h2>
@@ -642,14 +679,27 @@ try {
                             </div>
                             <div class="edit-form-field">
                                 <label for="size">Ukuran</label>
-                                <input
-                                    id="size"
-                                    type="text"
-                                    name="size"
-                                    maxlength="20"
-                                    value="<?= $escape($editCostume["size"] ?? "") ?>"
-                                    required
-                                >
+                                <select id="size" name="size" required>
+                                    <option value="">Pilih ukuran</option>
+                                    <?php foreach (["M", "S", "L", "XL", "XXL"] as $sizeOption): ?>
+                                        <option
+                                            value="<?= $escape($sizeOption) ?>"
+                                            <?= ($editCostume["size"] ?? "") === $sizeOption ? "selected" : "" ?>
+                                        ><?= $escape($sizeOption) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <div class="edit-form-field">
+                                <label for="category">Kategori</label>
+                                <select id="category" name="category" required>
+                                    <option value="">Pilih kategori</option>
+                                    <?php foreach (["pria", "wanita"] as $categoryOption): ?>
+                                        <option
+                                            value="<?= $escape($categoryOption) ?>"
+                                            <?= ($editCostume["category"] ?? "") === $categoryOption ? "selected" : "" ?>
+                                        ><?= ucfirst($escape($categoryOption)) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
                             </div>
                             <div class="edit-form-field">
                                 <label for="price_per_3_days">Harga rental</label>
@@ -689,25 +739,22 @@ try {
                             ><?= $escape($editCostume["description"] ?? "") ?></textarea>
                         </div>
 
-                        <!-- <p class="costume-form-help">
-                            Kostum dengan nama yang sama dikelompokkan di katalog. Tambahkan ukuran berbeda sebagai varian.
-                            Nama dan deskripsi berlaku untuk semua varian; ukuran dan harga rental 3 hari berlaku untuk varian ini.
-                            Stok tidak berubah saat mengedit; kostum baru dimulai dengan stok 1. Unggah JPG jika nama belum memiliki preview.
-                        </p> -->
                         <button class="admin-action-button" type="submit">
                             <?= $editCostume ? "Simpan Perubahan" : "Tambah Kostum" ?>
                         </button>
                     </form>
                 </section>
 
-                <section class="report-table-section" aria-labelledby="costumes-heading">
+                    </aside>
+
+                    <div class="admin-table-column">
+                <section class="report-table-section admin-search-panel">
                     <div class="report-title">
-                        <h2 id="costumes-heading">Daftar Kostum</h2>
-                        <span><?= count($costumes) ?> varian<?= $search !== "" ? " ditemukan" : "" ?></span>
+                        <h2>Filter Kostum</h2>
                     </div>
                     <form class="report-search" action="admin.php" method="GET">
                         <input type="hidden" name="tab" value="costumes">
-                        <label for="costume-search-input">Cari nama, deskripsi, atau ukuran kostum</label>
+                        <label for="costume-search-input">Cari nama, deskripsi, ukuran, atau kategori kostum</label>
                         <div>
                             <input
                                 id="costume-search-input"
@@ -722,6 +769,13 @@ try {
                             <?php endif; ?>
                         </div>
                     </form>
+                </section>
+
+                <section class="report-table-section" aria-labelledby="costumes-heading">
+                    <div class="report-title">
+                        <h2 id="costumes-heading">Daftar Kostum</h2>
+                        <span><?= count($costumes) ?> varian<?= $search !== "" ? " ditemukan" : "" ?></span>
+                    </div>
                     <?php if ($costumes): ?>
                         <div class="report-table-wrap">
                             <table class="report-table">
@@ -729,6 +783,8 @@ try {
                                     <tr>
                                             <th>No.</th>
                                             <th>Nama Kostum</th>
+                                            <th>Ukuran</th>
+                                            <th>Kategori</th>
                                             <th>Deskripsi</th>
                                             <th>Harga Rental 3 Hari</th>
                                         <th>Aksi</th>
@@ -739,14 +795,18 @@ try {
                                         <tr>
                                             <td><?= $index + 1 ?></td>
                                             <td><?= $escape($costume["costume_name"]) ?></td>
+                                            <td><?= $escape($costume["size"] ?? "—") ?></td>
+                                            <td><?= $escape($costume["category"] ?? "—") ?></td>
                                             <td><?= nl2br($escape($costume["description"] ?? "—")) ?></td>
                                             <td>Rp <?= number_format((float) $costume["price_per_3_days"], 0, ",", ".") ?></td>
                                             <td>
                                                 <div class="report-actions">
                                                     <a
-                                                        class="admin-edit-link"
+                                                        class="admin-edit-link admin-icon-action"
                                                         href="admin.php?tab=costumes&amp;edit_costume=<?= (int) $costume["costume_id"] ?>&amp;q=<?= rawurlencode($search) ?>#costume-form"
-                                                    >Edit</a>
+                                                        aria-label="Edit <?= $escape($costume["costume_name"]) ?> ukuran <?= $escape($costume["size"] ?? "") ?>"
+                                                        title="Edit kostum"
+                                                    ><?= $editIconSvg ?></a>
                                                     <form
                                                         action="process/admin_costume_process.php"
                                                         method="POST"
@@ -755,7 +815,12 @@ try {
                                                         <input type="hidden" name="csrf_token" value="<?= $escape($_SESSION["admin_csrf_token"]) ?>">
                                                         <input type="hidden" name="action" value="delete">
                                                         <input type="hidden" name="costume_id" value="<?= (int) $costume["costume_id"] ?>">
-                                                        <button class="admin-delete-button" type="submit">Hapus</button>
+                                                        <button
+                                                            class="admin-delete-button admin-icon-action"
+                                                            type="submit"
+                                                            aria-label="Hapus <?= $escape($costume["costume_name"]) ?> ukuran <?= $escape($costume["size"] ?? "") ?>"
+                                                            title="Hapus kostum"
+                                                        ><?= $deleteIconSvg ?></button>
                                                     </form>
                                                 </div>
                                             </td>
@@ -770,33 +835,41 @@ try {
                         </p>
                     <?php endif; ?>
                 </section>
+                    </div>
+                </div>
             <?php endif; ?>
         <?php elseif ($activeTab === "users"): ?>
             <?php if ($userLoadError): ?>
                 <p class="admin-error">Data akun tidak dapat dimuat dari database.</p>
             <?php else: ?>
+                <div class="admin-table-column">
+                    <section class="report-table-section admin-search-panel">
+                        <div class="report-title">
+                            <h2>Filter Akun</h2>
+                        </div>
+                        <form class="report-search" action="admin.php" method="GET">
+                            <input type="hidden" name="tab" value="users">
+                            <label for="user-search-input">Cari nama, telepon, alamat, username, atau email</label>
+                            <div>
+                                <input
+                                    id="user-search-input"
+                                    type="search"
+                                    name="q"
+                                    value="<?= $escape($search) ?>"
+                                    placeholder="Masukkan kata pencarian"
+                                >
+                                <button class="admin-action-button" type="submit">Cari</button>
+                                <?php if ($search !== ""): ?>
+                                    <a class="admin-cancel-link" href="admin.php?tab=users">Reset</a>
+                                <?php endif; ?>
+                            </div>
+                        </form>
+                    </section>
                 <section class="report-table-section" aria-labelledby="users-heading">
                     <div class="report-title">
                         <h2 id="users-heading">Akun Terdaftar</h2>
                         <span><?= count($users) ?> akun<?= $search !== "" ? " ditemukan" : "" ?></span>
                     </div>
-                    <form class="report-search" action="admin.php" method="GET">
-                        <input type="hidden" name="tab" value="users">
-                        <label for="user-search-input">Cari nama, telepon, alamat, username, atau email</label>
-                        <div>
-                            <input
-                                id="user-search-input"
-                                type="search"
-                                name="q"
-                                value="<?= $escape($search) ?>"
-                                placeholder="Masukkan kata pencarian"
-                            >
-                            <button class="admin-action-button" type="submit">Cari</button>
-                            <?php if ($search !== ""): ?>
-                                <a class="admin-cancel-link" href="admin.php?tab=users">Reset</a>
-                            <?php endif; ?>
-                        </div>
-                    </form>
                     <?php if ($users): ?>
                         <div class="report-table-wrap">
                             <table class="report-table">
@@ -886,15 +959,39 @@ try {
                         </p>
                     <?php endif; ?>
                 </section>
+                </div>
             <?php endif; ?>
         <?php else: ?>
             <?php if ($feedbackLoadError): ?>
                 <p class="admin-error">Data kritik dan saran tidak dapat dimuat. Jalankan migrasi database terlebih dahulu.</p>
             <?php else: ?>
+                <div class="admin-table-column">
+                    <section class="report-table-section admin-search-panel">
+                        <div class="report-title">
+                            <h2>Filter Masukan</h2>
+                        </div>
+                        <form class="report-search" action="admin.php" method="GET">
+                            <input type="hidden" name="tab" value="feedback">
+                            <label for="feedback-search-input">Cari nama atau isi kritik/saran</label>
+                            <div>
+                                <input
+                                    id="feedback-search-input"
+                                    type="search"
+                                    name="q"
+                                    value="<?= $escape($search) ?>"
+                                    placeholder="Masukkan kata pencarian"
+                                >
+                                <button class="admin-action-button" type="submit">Cari</button>
+                                <?php if ($search !== ""): ?>
+                                    <a class="admin-cancel-link" href="admin.php?tab=feedback">Reset</a>
+                                <?php endif; ?>
+                            </div>
+                        </form>
+                    </section>
                 <section class="report-table-section" aria-labelledby="feedback-heading">
                     <div class="report-title">
                         <h2 id="feedback-heading">Masukan Pengunjung</h2>
-                        <span><?= count($feedbacks) ?> pesan</span>
+                        <span><?= count($feedbacks) ?> pesan<?= $search !== "" ? " ditemukan" : "" ?></span>
                     </div>
                     <?php if ($feedbacks): ?>
                         <div class="report-table-wrap">
@@ -924,7 +1021,12 @@ try {
                                                     <input type="hidden" name="csrf_token" value="<?= $escape($_SESSION["admin_csrf_token"]) ?>">
                                                     <input type="hidden" name="action" value="delete">
                                                     <input type="hidden" name="feedback_id" value="<?= (int) $feedback["feedback_id"] ?>">
-                                                    <button class="admin-delete-button" type="submit">Hapus</button>
+                                                    <button
+                                                        class="admin-delete-button admin-icon-action"
+                                                        type="submit"
+                                                        aria-label="Hapus masukan #<?= (int) $feedback["feedback_id"] ?>"
+                                                        title="Hapus masukan"
+                                                    ><?= $deleteIconSvg ?></button>
                                                 </form>
                                             </td>
                                         </tr>
@@ -933,13 +1035,120 @@ try {
                             </table>
                         </div>
                     <?php else: ?>
-                        <p class="report-empty">Belum ada kritik atau saran.</p>
+                        <p class="report-empty">
+                            <?= $search !== "" ? "Tidak ada masukan yang cocok dengan pencarian." : "Belum ada kritik atau saran." ?>
+                        </p>
                     <?php endif; ?>
                 </section>
+                </div>
             <?php endif; ?>
         <?php endif; ?>
     </main>
     <script>
+        const tablePageSize = 5;
+
+        document.querySelectorAll(".report-table, .rental-history-table").forEach((table, tableIndex) => {
+            const tableBody = table.tBodies[0];
+            if (!tableBody) {
+                return;
+            }
+
+            const rows = Array.from(tableBody.rows);
+            const pageCount = Math.ceil(rows.length / tablePageSize);
+            if (pageCount <= 1) {
+                return;
+            }
+
+            const pagination = document.createElement("nav");
+            pagination.className = "table-pagination";
+            pagination.setAttribute("aria-label", `Navigasi halaman tabel ${tableIndex + 1}`);
+            let currentPage = 1;
+
+            const renderPagination = () => {
+                const firstRow = (currentPage - 1) * tablePageSize;
+                const lastRow = Math.min(firstRow + tablePageSize, rows.length);
+                rows.forEach((row, index) => {
+                    row.hidden = index < firstRow || index >= lastRow;
+                });
+                pagination.replaceChildren();
+
+                const status = document.createElement("span");
+                status.className = "table-pagination-status";
+                status.setAttribute("aria-live", "polite");
+                status.textContent = `Menampilkan ${firstRow + 1}–${lastRow} dari ${rows.length} baris`;
+                pagination.append(status);
+
+                const addPageButton = (label, page, ariaLabel) => {
+                    const button = document.createElement("button");
+                    button.type = "button";
+                    button.className = "table-page-button";
+                    button.textContent = label;
+                    if (ariaLabel) {
+                        button.setAttribute("aria-label", ariaLabel);
+                    }
+                    if (page === currentPage) {
+                        button.setAttribute("aria-current", "page");
+                    }
+                    button.addEventListener("click", () => {
+                        currentPage = page;
+                        renderPagination();
+                    });
+                    pagination.append(button);
+                };
+
+                const previousButton = document.createElement("button");
+                previousButton.type = "button";
+                previousButton.className = "table-page-button";
+                previousButton.textContent = "Sebelumnya";
+                previousButton.disabled = currentPage === 1;
+                previousButton.addEventListener("click", () => {
+                    currentPage -= 1;
+                    renderPagination();
+                });
+                pagination.append(previousButton);
+
+                const visiblePages = new Set([1, pageCount]);
+                for (
+                    let page = Math.max(2, currentPage - 1);
+                    page <= Math.min(pageCount - 1, currentPage + 1);
+                    page += 1
+                ) {
+                    visiblePages.add(page);
+                }
+
+                let previousPage = 0;
+                Array.from(visiblePages).sort((left, right) => left - right).forEach((page) => {
+                    if (previousPage > 0 && page - previousPage > 1) {
+                        const ellipsis = document.createElement("span");
+                        ellipsis.className = "table-page-ellipsis";
+                        ellipsis.textContent = "…";
+                        pagination.append(ellipsis);
+                    }
+                    addPageButton(String(page), page, `Halaman ${page}`);
+                    previousPage = page;
+                });
+
+                const nextButton = document.createElement("button");
+                nextButton.type = "button";
+                nextButton.className = "table-page-button";
+                nextButton.textContent = "Selanjutnya";
+                nextButton.disabled = currentPage === pageCount;
+                nextButton.addEventListener("click", () => {
+                    currentPage += 1;
+                    renderPagination();
+                });
+                pagination.append(nextButton);
+            };
+
+            const tableWrap = table.closest(".report-table-wrap");
+            if (tableWrap) {
+                tableWrap.insertAdjacentElement("afterend", pagination);
+            } else {
+                table.insertAdjacentElement("afterend", pagination);
+            }
+            renderPagination();
+        });
+
         document.querySelectorAll("[data-history-dialog]").forEach((button) => {
             button.addEventListener("click", () => {
                 const dialog = document.getElementById(button.dataset.historyDialog);
